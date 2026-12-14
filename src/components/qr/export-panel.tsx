@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { encodeQRData, validateQRData } from '@/lib/qr-encoders';
 import { renderQRToCanvas, generateQRSVG, getPrintPresetConfig } from '@/lib/qr-renderer';
+import { renderPromoToCanvas } from '@/lib/qr-promo-renderer';
 import { Button } from '@/components/ui/button';
 import { Download, FileImage, FileText, Loader2, Copy, RotateCcw, Check, Share2, ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -44,6 +45,7 @@ export function ExportPanel() {
     logoSize,
     logoShape,
     margin,
+    promo,
   } = useQRStore();
 
   const getDataString = useCallback(() => {
@@ -76,6 +78,44 @@ export function ExportPanel() {
     };
   }, [dataType, formData, colors, dotShape, eyeFrame, eyeBall, errorCorrection, resolution, printPreset, logo, logoSize, logoShape, margin, getDataString]);
 
+  /** Promo posters are exported as a high-res square poster (PNG only). */
+  const getPromoExportSize = useCallback(() => {
+    // Default 1080; bump to 1536 for print presets, capped to 2048.
+    if (printPreset !== 'none') return 1536;
+    return Math.min(Math.max(resolution, 800), 2048);
+  }, [printPreset, resolution]);
+
+  /** Render the QR (or promo poster) to a canvas. Used by PNG/JPG/PDF/share. */
+  const renderToCanvas = useCallback(
+    async (canvas: HTMLCanvasElement, sizeOverride?: number) => {
+      if (promo.enabled) {
+        const size = sizeOverride ?? getPromoExportSize();
+        await renderPromoToCanvas(canvas, {
+          data: getDataString(),
+          size,
+          promo,
+          colors,
+          dotShape,
+          eyeFrame,
+          eyeBall,
+          errorCorrection: getEffectiveErrorCorrection(),
+          marginPct: margin,
+          logo: logo.dataUrl,
+          logoSize,
+          logoShape,
+        });
+      } else {
+        const opts = getExportOptions();
+        if (sizeOverride) {
+          opts.size = sizeOverride;
+          opts.margin = sizeOverride * (margin / 100);
+        }
+        await renderQRToCanvas(canvas, opts);
+      }
+    },
+    [promo, getDataString, getPromoExportSize, colors, dotShape, eyeFrame, eyeBall, getEffectiveErrorCorrection, margin, logo, logoSize, logoShape, getExportOptions]
+  );
+
   const validate = (): string | null => {
     const data = getDataString();
     const err = validateQRData(data, getEffectiveErrorCorrection());
@@ -89,10 +129,7 @@ export function ExportPanel() {
 
     try {
       const canvas = document.createElement('canvas');
-      const opts = getExportOptions();
-      opts.size = 512;
-      opts.margin = 512 * (margin / 100);
-      await renderQRToCanvas(canvas, opts);
+      await renderToCanvas(canvas, 512);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png')
@@ -122,8 +159,7 @@ export function ExportPanel() {
     setExporting('png');
     try {
       const canvas = document.createElement('canvas');
-      const opts = getExportOptions();
-      await renderQRToCanvas(canvas, opts);
+      await renderToCanvas(canvas);
 
       // Fallback: use toDataURL if toBlob is not available
       const blob = await new Promise<Blob | null>((resolve) => {
@@ -151,7 +187,8 @@ export function ExportPanel() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `qrcode-${Date.now()}.png`;
+      const suffix = promo.enabled ? '-promo' : '';
+      a.download = `qrcode${suffix}-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -167,6 +204,11 @@ export function ExportPanel() {
   const exportSVG = async () => {
     const err = validate();
     if (err) { toast.error(err); return; }
+
+    if (promo.enabled) {
+      toast.info('SVG-экспорт недоступен для промо-постера. Используйте PNG.');
+      return;
+    }
 
     setExporting('svg');
     try {
@@ -195,12 +237,7 @@ export function ExportPanel() {
     setExporting('jpg');
     try {
       const canvas = document.createElement('canvas');
-      const opts = getExportOptions();
-      // JPG does not support transparency — fall back to a white background
-      if (opts.colors.transparentBackground) {
-        opts.colors = { ...opts.colors, transparentBackground: false, backgroundColor: '#FFFFFF' };
-      }
-      await renderQRToCanvas(canvas, opts);
+      await renderToCanvas(canvas);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/jpeg', 0.92)
@@ -234,8 +271,7 @@ export function ExportPanel() {
     try {
       const { jsPDF } = await import('jspdf');
       const canvas = document.createElement('canvas');
-      const opts = getExportOptions();
-      await renderQRToCanvas(canvas, opts);
+      await renderToCanvas(canvas);
 
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
@@ -281,10 +317,7 @@ export function ExportPanel() {
 
     try {
       const canvas = document.createElement('canvas');
-      const opts = getExportOptions();
-      opts.size = 1024;
-      opts.margin = 1024 * (margin / 100);
-      await renderQRToCanvas(canvas, opts);
+      await renderToCanvas(canvas, 1024);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png')
@@ -296,7 +329,7 @@ export function ExportPanel() {
 
       const file = new File([blob], `qrcode-${Date.now()}.png`, { type: 'image/png' });
       const data = getDataString();
-      
+
       await navigator.share({
         title: 'QR-код',
         text: data.length > 200 ? data.slice(0, 200) + '...' : data,

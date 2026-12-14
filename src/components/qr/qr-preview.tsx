@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { encodeQRData, validateQRData } from '@/lib/qr-encoders';
 import { renderQRToCanvas, getPrintPresetConfig } from '@/lib/qr-renderer';
+import { renderPromoToCanvas as renderPromo, buildInnerColors } from '@/lib/qr-promo-renderer';
 import { Button } from '@/components/ui/button';
 import { ScanLine, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ export function QRPreview() {
     logoSize,
     logoShape,
     margin,
+    promo,
   } = useQRStore();
 
   const [rendering, setRendering] = useState(false);
@@ -52,25 +54,43 @@ export function QRPreview() {
         return;
       }
 
-      await renderQRToCanvas(canvas, {
-        data,
-        size,
-        colors,
-        dotShape,
-        eyeFrame,
-        eyeBall,
-        errorCorrection: effectiveEC,
-        logo: logo.dataUrl,
-        logoSize,
-        logoShape,
-        margin: size * (margin / 100),
-      });
+      if (promo.enabled) {
+        // Render the branded poster
+        await renderPromo(canvas, {
+          data,
+          size,
+          promo,
+          colors,
+          dotShape,
+          eyeFrame,
+          eyeBall,
+          errorCorrection: effectiveEC,
+          marginPct: margin,
+          logo: logo.dataUrl,
+          logoSize,
+          logoShape,
+        });
+      } else {
+        await renderQRToCanvas(canvas, {
+          data,
+          size,
+          colors,
+          dotShape,
+          eyeFrame,
+          eyeBall,
+          errorCorrection: effectiveEC,
+          logo: logo.dataUrl,
+          logoSize,
+          logoShape,
+          margin: size * (margin / 100),
+        });
+      }
     } catch {
       setError('Не удалось сгенерировать QR-код. Проверьте введённые данные.');
     } finally {
       setRendering(false);
     }
-  }, [dataType, formData, colors, dotShape, eyeFrame, eyeBall, errorCorrection, resolution, printPreset, logo, logoSize, logoShape, margin]);
+  }, [dataType, formData, colors, dotShape, eyeFrame, eyeBall, errorCorrection, resolution, printPreset, logo, logoSize, logoShape, margin, promo]);
 
   useEffect(() => {
     // Skip rendering during SSR
@@ -91,13 +111,18 @@ export function QRPreview() {
     setScanning(true);
     setScanResult(null);
     try {
-      // Render at a fixed high resolution so the decoder can work reliably
+      // Render the inner QR (without poster decorations) at a fixed high
+      // resolution so the decoder can work reliably. Promo posters would
+      // obscure the QR with overlays and make jsQR fail.
       const canvas = document.createElement('canvas');
       const presetConfig = getPrintPresetConfig(printPreset);
+      // In promo mode the visible colors come from the brand preset — use them
+      // so the scannability test reflects what users actually see.
+      const scanColors = promo.enabled ? buildInnerColors(promo) : colors;
       await renderQRToCanvas(canvas, {
         data,
         size: 1024,
-        colors,
+        colors: scanColors,
         dotShape,
         eyeFrame,
         eyeBall,
@@ -134,7 +159,7 @@ export function QRPreview() {
     } finally {
       setScanning(false);
     }
-  }, [dataType, formData, colors, dotShape, eyeFrame, eyeBall, errorCorrection, printPreset, logo, logoSize, logoShape, margin]);
+  }, [dataType, formData, colors, dotShape, eyeFrame, eyeBall, errorCorrection, printPreset, logo, logoSize, logoShape, margin, promo]);
 
   return (
     <div className="flex flex-col items-center gap-4">

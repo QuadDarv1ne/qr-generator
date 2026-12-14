@@ -187,3 +187,285 @@ export const EYE_BALL_LABELS: Record<EyeBallShape, string> = {
   rounded: 'Скруглённый',
   circle: 'Круг',
 };
+
+/* ------------------------------------------------------------------ */
+/* Promo / Branded QR poster                                          */
+/* ------------------------------------------------------------------ */
+
+export type PromoBrandId =
+  | 'youtube'
+  | 'rutube'
+  | 'vkvideo'
+  | 'vk'
+  | 'github'
+  | 'orcid'
+  | 'telegram'
+  | 'whatsapp'
+  | 'max'
+  | 'tbank'
+  | 'stepik'
+  | 'plvideo'
+  | 'taplink'
+  | 'discord'
+  | 'twitch'
+  | 'x'
+  | 'instagram'
+  | 'linkedin'
+  | 'facebook'
+  | 'tiktok'
+  | 'chess'
+  | 'maestro7it'
+  | 'custom';
+
+export interface PromoBrand {
+  id: PromoBrandId;
+  /** Display label shown at the bottom of the poster in handwriting font */
+  label: string;
+  /** Optional subtitle rendered above the main label (e.g. "Школа программирования") */
+  subtitle?: string;
+  /** Main brand color — used for QR dots, arrow and label */
+  primaryColor: string;
+  /** Secondary accent (e.g. red part of "VK Video"). When set, the label is split into two-color text */
+  secondaryColor?: string;
+  /** Word in the label that should be colored with secondaryColor */
+  secondaryWord?: string;
+  /** Use gradient fill for QR modules instead of solid primaryColor */
+  useGradient?: boolean;
+  gradientStartColor?: string;
+  gradientEndColor?: string;
+  /** Optional emoji/icon overlay key drawn in the center instead of the SCAN ME box */
+  centerLogoKey?: 'telegram' | 'max' | 'whatsapp' | 'none';
+  /** Hint shown on the preset card */
+  hint: string;
+}
+
+export const PROMO_BRANDS: PromoBrand[] = [
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    primaryColor: '#FF0000',
+    hint: 'Видео-канал',
+  },
+  {
+    id: 'rutube',
+    label: 'Rutube',
+    primaryColor: '#FF1A1A',
+    hint: 'Видео-платформа',
+  },
+  {
+    id: 'vkvideo',
+    label: 'VK Video',
+    primaryColor: '#0077FF',
+    secondaryColor: '#FF3344',
+    secondaryWord: 'Video',
+    hint: 'VK Видео',
+  },
+  {
+    id: 'vk',
+    label: 'VK',
+    primaryColor: '#0077FF',
+    hint: 'ВКонтакте',
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    primaryColor: '#2B6CB0',
+    hint: 'Профиль / репозиторий',
+  },
+  {
+    id: 'orcid',
+    label: 'ORCID',
+    primaryColor: '#A6CE39',
+    hint: 'Научный профиль',
+  },
+  {
+    id: 'telegram',
+    label: '@username',
+    primaryColor: '#229ED9',
+    useGradient: true,
+    gradientStartColor: '#7B3FEE',
+    gradientEndColor: '#229ED9',
+    centerLogoKey: 'telegram',
+    hint: 'Telegram-канал',
+  },
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    primaryColor: '#25D366',
+    centerLogoKey: 'whatsapp',
+    hint: 'Чат WhatsApp',
+  },
+  {
+    id: 'max',
+    label: 'MAX',
+    primaryColor: '#6C5CE7',
+    useGradient: true,
+    gradientStartColor: '#6C5CE7',
+    gradientEndColor: '#00A3FF',
+    centerLogoKey: 'max',
+    hint: 'MAX мессенджер',
+  },
+  {
+    id: 'tbank',
+    label: 'ТБанк',
+    subtitle: 'Перевод по СБП',
+    primaryColor: '#FFDD2D',
+    hint: 'Перевод по СБП',
+  },
+  {
+    id: 'stepik',
+    label: 'Stepik',
+    primaryColor: '#1FA8E0',
+    hint: 'Курсы Stepik',
+  },
+  {
+    id: 'plvideo',
+    label: 'PLVideo',
+    primaryColor: '#FF0050',
+    hint: 'PLVideo канал',
+  },
+  {
+    id: 'taplink',
+    label: 'Taplink',
+    primaryColor: '#0EAE6E',
+    hint: 'Мультиссылка',
+  },
+  {
+    id: 'discord',
+    label: 'Discord',
+    primaryColor: '#5865F2',
+    hint: 'Discord-сервер',
+  },
+  {
+    id: 'twitch',
+    label: 'Twitch',
+    primaryColor: '#9146FF',
+    hint: 'Twitch-канал',
+  },
+  {
+    id: 'x',
+    label: 'X',
+    primaryColor: '#FFFFFF',
+    hint: 'X (Twitter)',
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    primaryColor: '#E1306C',
+    useGradient: true,
+    gradientStartColor: '#FEDA75',
+    gradientEndColor: '#E1306C',
+    hint: 'Instagram-аккаунт',
+  },
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    primaryColor: '#0A66C2',
+    hint: 'LinkedIn-профиль',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    primaryColor: '#1877F2',
+    hint: 'Facebook-страница',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    primaryColor: '#FF0050',
+    secondaryColor: '#00F2EA',
+    secondaryWord: 'Tok',
+    hint: 'TikTok-аккаунт',
+  },
+  {
+    id: 'chess',
+    label: 'Chess.com',
+    primaryColor: '#7FA650',
+    hint: 'Шахматный профиль',
+  },
+  {
+    id: 'maestro7it',
+    label: 'Maestro7IT',
+    subtitle: 'Школа программирования',
+    primaryColor: '#2563EB',
+    hint: 'Школа программирования',
+  },
+  {
+    id: 'custom',
+    label: '',
+    primaryColor: '#FF6B00',
+    hint: 'Свой бренд',
+  },
+];
+
+export const PROMO_BRAND_LABELS: Record<PromoBrandId, string> = PROMO_BRANDS.reduce(
+  (acc, b) => {
+    acc[b.id] = b.hint;
+    return acc;
+  },
+  {} as Record<PromoBrandId, string>
+);
+
+/** Style of the curved arrow that points to the QR card */
+export type ArrowStyle = 'curve-left' | 'none';
+
+/** Text style for the bottom brand label */
+export type BrandFontStyle = 'handwriting' | 'bold';
+
+export interface PromoSettings {
+  enabled: boolean;
+  brand: PromoBrandId;
+  /** Custom label — overrides the brand label when non-empty */
+  customLabel: string;
+  /** Custom subtitle */
+  customSubtitle: string;
+  /** Override the brand primary color */
+  customColor: string | null;
+  /** Show the "SCAN ME" overlay in the center of the QR */
+  showScanMe: boolean;
+  /** Show the curved arrow on the left */
+  showArrow: boolean;
+  /** Show the brand label at the bottom */
+  showLabel: boolean;
+  /** Show a thin colored frame around the QR card */
+  showFrame: boolean;
+  /** Handwriting vs bold font for the label */
+  fontStyle: BrandFontStyle;
+  /** Optional center avatar/logo image (data URL) drawn as a circle on top of the QR */
+  centerAvatar: string | null;
+  /** Background color of the poster (default pure black) */
+  backgroundColor: string;
+  /** Multi-QR mode: render a stack of branded QR cards instead of one */
+  multiQr: boolean;
+  /** Entries for the multi-QR poster (when multiQr is true) */
+  multiQrEntries: MultiQrEntry[];
+  /** Optional poster title shown at the top in multi-QR mode */
+  multiQrTitle: string;
+}
+
+/** A single entry in the multi-QR poster. */
+export interface MultiQrEntry {
+  id: string;
+  brand: PromoBrandId;
+  data: string;
+  /** Optional override for the bottom label */
+  label: string;
+}
+
+export const DEFAULT_PROMO_SETTINGS: PromoSettings = {
+  enabled: false,
+  brand: 'youtube',
+  customLabel: '',
+  customSubtitle: '',
+  customColor: null,
+  showScanMe: true,
+  showArrow: true,
+  showLabel: true,
+  showFrame: false,
+  fontStyle: 'handwriting',
+  centerAvatar: null,
+  backgroundColor: '#000000',
+  multiQr: false,
+  multiQrEntries: [],
+  multiQrTitle: '',
+};

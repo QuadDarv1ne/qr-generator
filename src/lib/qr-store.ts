@@ -10,7 +10,12 @@ import type {
   ErrorCorrectionLevel,
   PrintPreset,
   LogoShape,
+  PromoSettings,
+  PromoBrandId,
+  BrandFontStyle,
+  MultiQrEntry,
 } from './qr-types';
+import { DEFAULT_PROMO_SETTINGS } from './qr-types';
 
 interface LogoState {
   dataUrl: string | null;
@@ -56,6 +61,17 @@ interface QRStore {
   printPreset: PrintPreset;
   setPrintPreset: (p: PrintPreset) => void;
 
+  // Promo / Branded QR poster
+  promo: PromoSettings;
+  setPromo: (partial: Partial<PromoSettings>) => void;
+  setPromoBrand: (b: PromoBrandId) => void;
+  togglePromo: (enabled?: boolean) => void;
+  setPromoFontStyle: (s: BrandFontStyle) => void;
+  setPromoAvatar: (dataUrl: string | null) => void;
+  addMultiQrEntry: (entry?: Partial<MultiQrEntry>) => void;
+  updateMultiQrEntry: (id: string, partial: Partial<MultiQrEntry>) => void;
+  removeMultiQrEntry: (id: string) => void;
+
   // Reset all settings to defaults
   reset: () => void;
 
@@ -80,6 +96,7 @@ export interface QRSnapshot {
   resolution: number;
   margin: number;
   printPreset: PrintPreset;
+  promo: PromoSettings;
 }
 
 const defaultFormData: QRDataForms = {
@@ -145,6 +162,7 @@ const initialState = {
   resolution: 1024,
   margin: 8,
   printPreset: 'none' as PrintPreset,
+  promo: { ...DEFAULT_PROMO_SETTINGS },
 };
 
 export const useQRStore = create<QRStore>()(
@@ -180,6 +198,65 @@ export const useQRStore = create<QRStore>()(
 
       setPrintPreset: (printPreset) => set({ printPreset }),
 
+      // Promo / Branded QR poster
+      setPromo: (partial) =>
+        set((state) => ({ promo: { ...state.promo, ...partial } })),
+
+      setPromoBrand: (brand) =>
+        set((state) => ({ promo: { ...state.promo, brand } })),
+
+      togglePromo: (enabled) =>
+        set((state) => ({
+          promo: {
+            ...state.promo,
+            enabled: typeof enabled === 'boolean' ? enabled : !state.promo.enabled,
+          },
+        })),
+
+      setPromoFontStyle: (fontStyle) =>
+        set((state) => ({ promo: { ...state.promo, fontStyle } })),
+
+      setPromoAvatar: (centerAvatar) =>
+        set((state) => ({ promo: { ...state.promo, centerAvatar } })),
+
+      addMultiQrEntry: (entry) =>
+        set((state) => {
+          const id =
+            entry?.id ?? `entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const newEntry: MultiQrEntry = {
+            id,
+            brand: entry?.brand ?? 'youtube',
+            data: entry?.data ?? '',
+            label: entry?.label ?? '',
+          };
+          // Cap at 6 entries to keep the poster layout sane
+          if (state.promo.multiQrEntries.length >= 6) return {};
+          return {
+            promo: {
+              ...state.promo,
+              multiQrEntries: [...state.promo.multiQrEntries, newEntry],
+            },
+          };
+        }),
+
+      updateMultiQrEntry: (id, partial) =>
+        set((state) => ({
+          promo: {
+            ...state.promo,
+            multiQrEntries: state.promo.multiQrEntries.map((e) =>
+              e.id === id ? { ...e, ...partial } : e
+            ),
+          },
+        })),
+
+      removeMultiQrEntry: (id) =>
+        set((state) => ({
+          promo: {
+            ...state.promo,
+            multiQrEntries: state.promo.multiQrEntries.filter((e) => e.id !== id),
+          },
+        })),
+
       // Reset all settings to defaults
       reset: () => set({ ...initialState }),
 
@@ -199,6 +276,7 @@ export const useQRStore = create<QRStore>()(
           resolution: s.resolution,
           margin: s.margin,
           printPreset: s.printPreset,
+          promo: s.promo,
         };
       },
     }),
@@ -213,6 +291,8 @@ export const useQRStore = create<QRStore>()(
         ...state,
         // Do not persist the logo (large data URL may exceed localStorage quota)
         logo: { dataUrl: null, name: '' },
+        // Do not persist the promo center avatar (large data URL)
+        promo: { ...state.promo, centerAvatar: null },
       }),
     }
   )

@@ -9,6 +9,7 @@ import { SettingsPanel } from '@/components/qr/settings-panel';
 import { BatchPanel } from '@/components/qr/batch-panel';
 import { HistoryPanel } from '@/components/qr/history-panel';
 import { ScannerPanel } from '@/components/qr/scanner-panel';
+import { PromoPanel } from '@/components/qr/promo-panel';
 import { QRPreview } from '@/components/qr/qr-preview';
 import { QRDataPreview } from '@/components/qr/qr-data-preview';
 import { ExportPanel } from '@/components/qr/export-panel';
@@ -34,6 +35,7 @@ import {
   Layers,
   History,
   ScanLine,
+  Megaphone,
 } from 'lucide-react';
 import { motion, type Variants } from 'framer-motion';
 
@@ -131,7 +133,8 @@ export default function QRGeneratorPage() {
               <span className="text-primary">QR-код генератор</span>
             </h1>
             <p className="mt-2 md:mt-3 text-muted-foreground text-sm md:text-lg leading-relaxed">
-              Уникальный дизайн, логотипы, градиенты, экспорт для печати. 12 типов данных, 11 форм точек.
+              Уникальный дизайн, логотипы, градиенты, экспорт для печати. 12 типов данных, 11 форм точек,
+              брендированные промо-постеры.
             </p>
           </div>
         </div>
@@ -199,6 +202,21 @@ export default function QRGeneratorPage() {
                     </AccordionTrigger>
                     <AccordionContent className="pb-4 md:pb-5">
                       <DataForm />
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  <AccordionItem value="promo" className="border-border px-4 md:px-5">
+                    <AccordionTrigger className="py-3.5 md:py-4 hover:no-underline">
+                      <div className="flex items-center gap-2">
+                        <Megaphone className="h-4 w-4 text-primary" />
+                        <span className="font-semibold text-sm md:text-base">Промо QR</span>
+                        <span className="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">
+                          Новое
+                        </span>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-4 md:pb-5">
+                      <PromoPanel />
                     </AccordionContent>
                   </AccordionItem>
 
@@ -341,6 +359,11 @@ export default function QRGeneratorPage() {
               icon={QrCode}
               title="12 типов данных"
               description="URL, текст, email, телефон, SMS, Wi-Fi, vCard, геолокация, события, криптовалюта, Telegram и WhatsApp."
+            />
+            <FeatureCard
+              icon={Megaphone}
+              title="Промо-постеры"
+              description="Брендированные QR-постеры для YouTube, Rutube, VK Video, GitHub, ORCID, Telegram, MAX, ТБанк, Maestro7IT. Стрелка, «SCAN ME», свой аватар."
             />
             <FeatureCard
               icon={Palette}
