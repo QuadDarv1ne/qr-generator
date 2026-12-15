@@ -198,7 +198,7 @@ export function PromoPanel() {
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card hover:bg-accent text-foreground'
                 )}
-                style={{ fontFamily: 'Caveat, cursive', fontSize: '1.05rem' }}
+                style={{ fontFamily: 'var(--font-caveat, Caveat), cursive', fontSize: '1.05rem' }}
               >
                 Рукописный
               </button>

@@ -26,6 +26,24 @@ import type {
   PromoBrand,
 } from './qr-types';
 
+/**
+ * Handwriting font family for promo labels.
+ *
+ * The font is loaded by `next/font` (see `app/layout.tsx`) and exposed as the
+ * `--font-caveat` CSS variable, because the generated family name is hashed.
+ * Canvas `ctx.font` cannot resolve CSS variables, so the resolved name is read
+ * from the document and a plain "Caveat" fallback is used outside the browser.
+ */
+export function handwritingFontFamily(): string {
+  const fallback = '"Caveat", "Pacifico", cursive';
+  if (typeof document === 'undefined') return fallback;
+  const resolved = getComputedStyle(document.documentElement)
+    .getPropertyValue('--font-caveat')
+    .trim()
+    .replace(/['"]/g, '');
+  return resolved ? `${resolved}, ${fallback}` : fallback;
+}
+
 export interface PromoRenderOptions {
   data: string;
   /** Outer poster size in pixels (square) */
@@ -401,7 +419,7 @@ function drawBrandLabel(
 
   const fontFamily =
     fontStyle === 'handwriting'
-      ? '"Caveat", "Pacifico", cursive'
+      ? handwritingFontFamily()
       : '"Geist", "Inter", system-ui, sans-serif';
   const fontWeight = fontStyle === 'handwriting' ? '600' : '800';
   const fontSize = posterSize * (fontStyle === 'handwriting' ? 0.085 : 0.062);
@@ -671,7 +689,7 @@ async function drawMultiQrPoster(
     if (label && promo.showLabel) {
       ctx.save();
       const family = promo.fontStyle === 'handwriting'
-        ? '"Caveat", "Pacifico", cursive'
+        ? handwritingFontFamily()
         : '"Geist", "Inter", system-ui, sans-serif';
       const weight = promo.fontStyle === 'handwriting' ? '600' : '700';
       const fontSize = W * (promo.fontStyle === 'handwriting' ? 0.05 : 0.038);
@@ -711,9 +729,10 @@ export async function renderPromoToCanvas(
 
   // Pre-load the handwriting font so the brand label renders correctly.
   if (typeof document !== 'undefined' && document.fonts) {
+    const handwriting = handwritingFontFamily();
     try {
-      await document.fonts.load(`600 ${Math.round(size * 0.085)}px "Caveat"`);
-      await document.fonts.load(`700 ${Math.round(size * 0.085)}px "Caveat"`);
+      await document.fonts.load(`600 ${Math.round(size * 0.085)}px ${handwriting}`);
+      await document.fonts.load(`700 ${Math.round(size * 0.085)}px ${handwriting}`);
     } catch {
       // Ignore font load errors — fall back to cursive
     }

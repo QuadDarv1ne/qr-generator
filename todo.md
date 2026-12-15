@@ -31,5 +31,11 @@
     - Карта QR имеет более гладкую тень
 17. ✅ **Юнит-тесты для промо-рендерера** — 19 новых тестов в `qr-promo-renderer.test.ts`: резолв брендов, переопределения (customLabel/customColor/customSubtitle), градиенты, фабрики цветов `buildInnerColors`/`getPromoAccentColor`. Всего 62 теста (43 + 19).
 18. ✅ Скрипты `scripts/capture-canvas.py`, `scripts/capture-promo-mode.py`, `scripts/capture-multi-qr.py` — снимок конкретного бренда / multi-QR через Playwright.
+19. ✅ **Чистка мёртвого кода**: удалены 36 неиспользуемых компонентов shadcn/ui (alert, card, dialog, form, sidebar, table и др.), хуки `use-mobile`/`use-toast`, неиспользуемый `src/lib/db.ts`, шаблонная схема Prisma (`User`/`Post`), неиспользуемый `tailwind.config.ts` (Tailwind v4 конфигурируется через CSS).
+20. ✅ **Очистка зависимостей**: из `package.json` удалено ~30 неиспользуемых пакетов (next-auth, next-intl, @tanstack/*, @mdxeditor/editor, recharts, @dnd-kit/*, prisma, @prisma/client и др.). Проект переименован в `qr-generator`, добавлены `author`, `repository`, `license`, `description`.
+21. ✅ **Конфиги**: `next.config.ts` — вместо захардкоженного ID сессии предпросмотра используется wildcard `**.space-z.ai`; `.gitignore` дополнен `*.zip` и `.tilda_tmp/`; `.dockerignore` — исключены архивы, `download/`, Python-скрипты; из `.env.example` убран `DATABASE_URL`.
+22. ✅ **Репозиторий**: `qr-generator-final.zip` (1,4 МБ) убран из-под контроля git (файл остался локально).
+23. ✅ **README**: актуализирован — Bun вместо npm, убраны PostgreSQL/Prisma и хуки, структура проекта приведена к текущей, указано 62 теста.
+24. ✅ **Шрифт Caveat через `next/font/google`**: убран ручной `<link>` в `layout.tsx` (предупреждение ESLint `no-page-custom-font`), шрифт самохостится и доступен canvas-рендереру через CSS-переменную `--font-caveat` (функция `handwritingFontFamily()` в `qr-promo-renderer.ts`).
 
 **Дата:** 14.12.2026

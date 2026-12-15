@@ -54,5 +54,10 @@ test
 prompt
 
 server.log
+
+# local archives & temp dirs
+*.zip
+.tilda_tmp/
+
 # Skills directory
 /skills/

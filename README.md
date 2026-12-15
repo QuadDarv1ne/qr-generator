@@ -40,15 +40,14 @@
 | UI-компоненты   | [shadcn/ui](https://ui.shadcn.com/) |
 | State           | Zustand (с персистентностью) |
 | Иконки          | Lucide React       |
-| База данных     | PostgreSQL + [Prisma](https://www.prisma.io/) |
 | Сервер          | Caddy              |
 
 ## Быстрый старт
 
 ### Требования
 
-- [Node.js](https://nodejs.org/) 18+ / [Bun](https://bun.sh/)
-- [npm](https://www.npmjs.com/) или [pnpm](https://pnpm.io/)
+- [Bun](https://bun.sh/) 1.2+ (проект собирается и тестируется через Bun)
+- либо [Node.js](https://nodejs.org/) 20+ с `npm`
 
 ### Установка
 
@@ -58,10 +57,10 @@ git clone https://github.com/QuadDarv1ne/qr-generator.git
 cd qr-generator
 
 # Установить зависимости
-npm install
+bun install
 
 # Запустить сервер разработки
-npm run dev
+bun run dev
 ```
 
 Откройте [http://localhost:3000](http://localhost:3000) в браузере.
@@ -95,8 +94,7 @@ qr-generator/
 │   │   │   └── type-selector.tsx     # Выбор типа данных
 │   │   ├── theme-provider.tsx  # Провайдер темы (next-themes)
 │   │   ├── theme-toggle.tsx    # Переключатель темы
-│   │   └── ui/                 # shadcn/ui компоненты
-│   ├── hooks/                  # Кастомные React-хуки
+│   │   └── ui/                 # используемые компоненты shadcn/ui
 │   └── lib/
 │       ├── qr-encoders.ts      # Логика кодирования данных
 │       ├── qr-encoders.test.ts # Юнит-тесты кодировщиков
@@ -107,9 +105,8 @@ qr-generator/
 │       ├── qr-renderer.ts      # Рендеринг QR на Canvas + генерация векторного SVG
 │       ├── qr-store.ts         # State-менеджмент (Zustand + persist)
 │       └── qr-types.ts         # Типы и справочники (включая 23 промо-бренда)
-├── prisma/
-│   └── schema.prisma           # Схема базы данных
 ├── public/                     # Статические файлы
+├── download/                   # Готовые промо-изображения (PNG)
 ├── scripts/
 │   ├── copy-standalone.mjs     # Копирование статики в standalone-сборку (кроссплатформенно)
 │   ├── render-page.py          # Снимок страницы через Playwright (для отладки)
@@ -179,12 +176,11 @@ curl "https://your-domain/api/qr?data=HELLO&size=2048&format=jpg" -o qr.jpg
 
 | Переменная      | Описание                        | Пример                        |
 |-----------------|---------------------------------|-------------------------------|
-| `DATABASE_URL`  | URL-подключение к PostgreSQL    | `postgresql://user:pass@localhost:5432/db` |
 | `SITE_URL`      | URL сайта для SEO/Open Graph    | `https://qr-generator.example` |
 
 ## Тестирование
 
-Юнит-тесты кодировщиков и импортёра QR-данных (Bun):
+Юнит-тесты (Bun): кодировщики QR-данных, импортёр содержимого QR и промо-рендерер — всего 62 теста:
 
 ```bash
 bun test
@@ -193,14 +189,14 @@ bun test
 ## Сборка и запуск
 
 ```bash
-# Проверка типов и линта
-npm run lint
+# Проверка линта
+bun run lint
 
 # Сборка production-версии
-npm run build
+bun run build
 
 # Запуск production-сервера
-npm start
+bun start
 ```
 
 ## Развёртывание

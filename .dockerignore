@@ -10,5 +10,10 @@ next-env.d.ts
 Dockerfile
 .dockerignore
 amvera.yml
+Caddyfile
 dev.log
 server.log
+*.zip
+download
+scripts/*.py
+.tilda_tmp
