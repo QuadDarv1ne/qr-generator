@@ -80,8 +80,11 @@ interface ResolvedBrand {
 export function resolveBrand(promo: PromoSettings): ResolvedBrand {
   const base = PROMO_BRANDS.find((b) => b.id === promo.brand) ?? PROMO_BRANDS[0];
   const result: ResolvedBrand = { ...base };
-  if (promo.customLabel.trim()) result.label = promo.customLabel.trim();
-  if (promo.customSubtitle.trim()) result.subtitle = promo.customSubtitle.trim();
+  // Older history snapshots may omit these string fields.
+  const customLabel = typeof promo.customLabel === 'string' ? promo.customLabel : '';
+  const customSubtitle = typeof promo.customSubtitle === 'string' ? promo.customSubtitle : '';
+  if (customLabel.trim()) result.label = customLabel.trim();
+  if (customSubtitle.trim()) result.subtitle = customSubtitle.trim();
   if (promo.customColor) result.primaryColor = promo.customColor;
   return result;
 }
@@ -614,18 +617,21 @@ async function drawMultiQrPoster(
   }
 ): Promise<void> {
   const { posterSize: W, promo, dotShape, eyeFrame, eyeBall, errorCorrection, marginPct, logo, logoSize, logoShape } = opts;
-  const entries = promo.multiQrEntries.filter((e) => e.data && e.data.length >= 2);
+  const entries = (Array.isArray(promo.multiQrEntries) ? promo.multiQrEntries : []).filter(
+    (e) => e && typeof e.data === 'string' && e.data.length >= 2
+  );
   if (entries.length === 0) return;
 
   // Title at the top (optional)
+  const multiQrTitle = typeof promo.multiQrTitle === 'string' ? promo.multiQrTitle : '';
   let topY = W * 0.04;
-  if (promo.multiQrTitle.trim()) {
+  if (multiQrTitle.trim()) {
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `bold ${Math.round(W * 0.045)}px "Geist", "Inter", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(promo.multiQrTitle.trim(), W / 2, topY);
+    ctx.fillText(multiQrTitle.trim(), W / 2, topY);
     ctx.restore();
     topY += W * 0.07;
   } else {
@@ -739,7 +745,10 @@ export async function renderPromoToCanvas(
   }
 
   // Resize canvas (multi-QR mode renders a portrait 4:5 poster)
-  const isMulti = promo.multiQr && promo.multiQrEntries.some((e) => e.data && e.data.length >= 2);
+  const isMulti =
+    promo.multiQr &&
+    Array.isArray(promo.multiQrEntries) &&
+    promo.multiQrEntries.some((e) => e && typeof e.data === 'string' && e.data.length >= 2);
   const canvasW = size;
   const canvasH = isMulti ? Math.round(size * 1.25) : size;
   canvas.width = canvasW;

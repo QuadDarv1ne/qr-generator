@@ -4,7 +4,7 @@
   "private": true,
   "description": "Генератор QR-кодов с кастомизацией дизайна, логотипами, промо-постерами и REST API",
   "author": "Дуплей Максим Игоревич - Dupley Maxim Igorevich (maestro7it, quadd4rv1n7)",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/QuadDarv1ne/qr-generator.git"

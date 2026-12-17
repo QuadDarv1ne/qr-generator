@@ -352,6 +352,7 @@ export function ExportPanel() {
           disabled={isExporting}
           className="w-full"
           size="lg"
+          data-export="png"
         >
           {exporting === 'png' ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -369,6 +370,7 @@ export function ExportPanel() {
             variant="outline"
             size="lg"
             className="text-xs"
+            data-export="svg"
           >
             {exporting === 'svg' ? (
               <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -383,6 +385,7 @@ export function ExportPanel() {
             variant="outline"
             size="lg"
             className="text-xs"
+            data-export="jpg"
           >
             {exporting === 'jpg' ? (
               <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -397,6 +400,7 @@ export function ExportPanel() {
             variant="outline"
             size="lg"
             className="text-xs"
+            data-export="pdf"
           >
             {exporting === 'pdf' ? (
               <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -411,6 +415,7 @@ export function ExportPanel() {
             variant="outline"
             size="lg"
             className="text-xs"
+            data-export="copy"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 mr-1" />

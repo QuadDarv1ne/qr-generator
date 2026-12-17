@@ -52,6 +52,8 @@ export function HistoryPanel() {
       resolution: s.resolution,
       margin: s.margin,
       printPreset: s.printPreset,
+      // Restore promo settings if present (older snapshots may not have them)
+      promo: s.promo ?? useQRStore.getState().promo,
     });
     toast.success(`QR-код «${entry.label}» восстановлен`);
   };
@@ -101,6 +103,11 @@ export function HistoryPanel() {
                   <Badge variant="secondary" className="text-[10px] px-1.5 h-4">
                     {entry.snapshot.dataType}
                   </Badge>
+                  {entry.snapshot.promo?.enabled && (
+                    <Badge className="text-[10px] px-1.5 h-4 bg-primary/10 text-primary border-primary/20" title="Промо-режим">
+                      ПРОМО
+                    </Badge>
+                  )}
                   <span className="text-[10px] text-muted-foreground">
                     {DATE_FMT.format(entry.createdAt)}
                   </span>

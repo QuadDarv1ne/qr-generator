@@ -294,6 +294,33 @@ export const useQRStore = create<QRStore>()(
         // Do not persist the promo center avatar (large data URL)
         promo: { ...state.promo, centerAvatar: null },
       }),
+      // Rehydration guard: older persisted states may miss newer promo fields
+      // (multiQr, multiQrEntries, multiQrTitle, showFrame, customLabel, ...).
+      // Without this merge the renderers would crash on
+      // "Cannot read properties of undefined (reading 'trim')".
+      merge: (persisted, current) => {
+        const persistedState = (persisted ?? {}) as Partial<QRStore>;
+        const persistedPromo =
+          (persistedState.promo as PromoSettings | undefined) ?? DEFAULT_PROMO_SETTINGS;
+        return {
+          ...current,
+          ...persistedState,
+          promo: {
+            ...DEFAULT_PROMO_SETTINGS,
+            ...persistedPromo,
+            // Never rehydrate the avatar — it was stripped by partialize
+            centerAvatar: null,
+            // Entries must always be an array
+            multiQrEntries: Array.isArray(persistedPromo.multiQrEntries)
+              ? persistedPromo.multiQrEntries
+              : [],
+            // Text fields must always be strings for .trim() calls
+            customLabel: typeof persistedPromo.customLabel === 'string' ? persistedPromo.customLabel : '',
+            customSubtitle: typeof persistedPromo.customSubtitle === 'string' ? persistedPromo.customSubtitle : '',
+            multiQrTitle: typeof persistedPromo.multiQrTitle === 'string' ? persistedPromo.multiQrTitle : '',
+          },
+        };
+      },
     }
   )
 );

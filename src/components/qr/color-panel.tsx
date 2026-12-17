@@ -34,6 +34,56 @@ const COLOR_PRESETS: ColorPreset[] = [
   { name: 'Океан', mode: 'gradient', gradientStartColor: '#06B6D4', gradientEndColor: '#8B5CF6' },
 ];
 
+/** Seasonal / mood-based color themes — each is a small set of coordinated colors. */
+interface ColorTheme {
+  id: string;
+  name: string;
+  presets: ColorPreset[];
+}
+
+const COLOR_THEMES: ColorTheme[] = [
+  {
+    id: 'seasons',
+    name: 'Сезоны',
+    presets: [
+      { name: 'Весна', mode: 'gradient', gradientStartColor: '#A8E063', gradientEndColor: '#56AB2F' },
+      { name: 'Лето', mode: 'gradient', gradientStartColor: '#F7971E', gradientEndColor: '#FFD200' },
+      { name: 'Осень', mode: 'gradient', gradientStartColor: '#D38312', gradientEndColor: '#A83279' },
+      { name: 'Зима', mode: 'gradient', gradientStartColor: '#4CB8C4', gradientEndColor: '#3CD3AD' },
+    ],
+  },
+  {
+    id: 'mood',
+    name: 'Настроение',
+    presets: [
+      { name: 'Огонь', mode: 'gradient', gradientStartColor: '#FF512F', gradientEndColor: '#DD2476' },
+      { name: 'Лаванда', mode: 'gradient', gradientStartColor: '#8E2DE2', gradientEndColor: '#4A00E0' },
+      { name: 'Мята', mode: 'gradient', gradientStartColor: '#00B09B', gradientEndColor: '#96C93D' },
+      { name: 'Розовый', mode: 'gradient', gradientStartColor: '#EE9CA7', gradientEndColor: '#FFDDE1' },
+    ],
+  },
+  {
+    id: 'pastel',
+    name: 'Пастель',
+    presets: [
+      { name: 'Пудра', mode: 'solid', foregroundColor: '#E8B4B8', backgroundColor: '#FFF5F7' },
+      { name: 'Мята', mode: 'solid', foregroundColor: '#9DC4B5', backgroundColor: '#F0F7F4' },
+      { name: 'Лаванда', mode: 'solid', foregroundColor: '#B5A8D4', backgroundColor: '#F5F2FA' },
+      { name: 'Голубой', mode: 'solid', foregroundColor: '#A8C5DA', backgroundColor: '#F0F5FA' },
+    ],
+  },
+  {
+    id: 'mono',
+    name: 'Монохром',
+    presets: [
+      { name: 'Чёрный', mode: 'solid', foregroundColor: '#000000', backgroundColor: '#FFFFFF' },
+      { name: 'Тёмно-серый', mode: 'solid', foregroundColor: '#374151', backgroundColor: '#F9FAFB' },
+      { name: 'Серый', mode: 'solid', foregroundColor: '#6B7280', backgroundColor: '#F3F4F6' },
+      { name: 'Светло-серый', mode: 'solid', foregroundColor: '#9CA3AF', backgroundColor: '#F9FAFB' },
+    ],
+  },
+];
+
 function ColorPicker({
   label,
   value,
@@ -111,6 +161,43 @@ export function ColorPanel() {
                 {preset.name}
               </span>
             </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Themed color groups */}
+      <div className="space-y-2">
+        <Label className="text-xs font-medium text-muted-foreground">Темы</Label>
+        <div className="space-y-2.5">
+          {COLOR_THEMES.map((theme) => (
+            <div key={theme.id} className="space-y-1.5">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium">
+                {theme.name}
+              </span>
+              <div className="grid grid-cols-4 gap-1.5">
+                {theme.presets.map((preset) => (
+                  <button
+                    key={preset.name}
+                    onClick={() => applyPreset(preset)}
+                    title={preset.name}
+                    className="group flex flex-col items-center gap-1 p-1.5 rounded-lg border border-border hover:border-primary/40 hover:bg-accent/50 transition-all"
+                  >
+                    <span
+                      className="w-full h-5 rounded-md border border-border/60"
+                      style={{
+                        background:
+                          preset.mode === 'gradient'
+                            ? `linear-gradient(135deg, ${preset.gradientStartColor}, ${preset.gradientEndColor})`
+                            : preset.foregroundColor,
+                      }}
+                    />
+                    <span className="text-[10px] leading-tight text-center text-muted-foreground group-hover:text-foreground transition-colors truncate w-full">
+                      {preset.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

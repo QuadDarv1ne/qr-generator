@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Caveat } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { siteDescription, siteTitle } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,22 +29,16 @@ const siteUrl = process.env.SITE_URL;
 
 export const metadata: Metadata = {
   title: {
-    default: "QR Generator — Профессиональный генератор QR-кодов",
+    default: siteTitle,
     template: "%s — QR Generator",
   },
-  description:
-    "Бесплатный генератор QR-кодов с кастомным дизайном. 12 типов данных (URL, Wi-Fi, vCard, геолокация и др.), градиенты, логотипы, 11 форм точек, экспорт PNG/JPG/SVG/PDF, пресеты для печати.",
+  description: siteDescription,
   keywords: [
-    "QR-код",
     "генератор QR",
-    "QR код",
-    "бесплатный QR",
     "QR с логотипом",
     "QR для печати",
-    "QR генератор онлайн",
     "QR Wi-Fi",
     "QR vCard",
-    "QR геолокация",
   ],
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   alternates: {
@@ -53,16 +48,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ru_RU",
     siteName: "QR Generator",
-    title: "QR Generator — Профессиональный генератор QR-кодов",
-    description:
-      "Уникальный дизайн, логотипы, градиенты, экспорт для печати. 12 типов данных, 11 форм точек.",
+    title: siteTitle,
+    description: siteDescription,
     url: siteUrl,
   },
   twitter: {
     card: "summary",
-    title: "QR Generator — Профессиональный генератор QR-кодов",
-    description:
-      "Бесплатный генератор QR-кодов: дизайн, логотипы, экспорт PNG/JPG/SVG/PDF.",
+    title: siteTitle,
+    description: siteDescription,
   },
   manifest: "/manifest.webmanifest",
   icons: {

@@ -34,6 +34,9 @@ export function QRPreview() {
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult>(null);
+  // Track canvas buffer dimensions so the <canvas> element can display the
+  // correct aspect ratio (square for single QR, 4:5 for multi-QR posters).
+  const [canvasSize, setCanvasSize] = useState({ w: 300, h: 300 });
 
   const render = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -85,8 +88,17 @@ export function QRPreview() {
           margin: size * (margin / 100),
         });
       }
-    } catch {
-      setError('Не удалось сгенерировать QR-код. Проверьте введённые данные.');
+      // Update the displayed aspect ratio to match the drawing buffer
+      setCanvasSize({ w: canvas.width, h: canvas.height });
+    } catch (e) {
+      // Include the underlying error message so failures are diagnosable
+      // from the UI (e.g. invalid multi-QR entry data).
+      const detail = e instanceof Error ? e.message : String(e);
+      setError(
+        detail && detail !== 'null' && detail !== 'undefined'
+          ? `Не удалось сгенерировать QR-код: ${detail}`
+          : 'Не удалось сгенерировать QR-код. Проверьте введённые данные.'
+      );
     } finally {
       setRendering(false);
     }
@@ -102,6 +114,37 @@ export function QRPreview() {
   }, [render]);
 
   const verifyScan = useCallback(async () => {
+    // In multi-QR mode each entry is encoded separately — validating the
+    // single-poster payload would be misleading. Check every entry instead.
+    if (promo.enabled && promo.multiQr) {
+      setScanning(true);
+      setScanResult(null);
+      try {
+        const entries = promo.multiQrEntries.filter((e) => e.data && e.data.length >= 2);
+        if (entries.length === 0) {
+          setScanResult({ ok: false, message: 'Добавьте хотя бы один QR-код с данными' });
+          return;
+        }
+        const ec = printPreset !== 'none' ? getPrintPresetConfig(printPreset).errorCorrection : errorCorrection;
+        const failures: string[] = [];
+        for (const e of entries) {
+          const err = validateQRData(e.data, ec);
+          if (err) failures.push(`«${e.label || e.brand}»: ${err}`);
+        }
+        if (failures.length > 0) {
+          setScanResult({ ok: false, message: `Ошибка в данных: ${failures.join('; ')}` });
+        } else {
+          setScanResult({
+            ok: true,
+            message: `Все ${entries.length} QR-кодов помещают свои данные`,
+          });
+        }
+      } finally {
+        setScanning(false);
+      }
+      return;
+    }
+
     const data = encodeQRData(dataType, formData);
     if (!data || data.length < 2) {
       setScanResult({ ok: false, message: 'Введите данные для проверки' });
@@ -176,6 +219,10 @@ export function QRPreview() {
           style={{
             opacity: rendering ? 0.5 : 1,
             transition: 'opacity 0.2s',
+            // Aspect ratio follows the drawing buffer (square for single QR,
+            // 4:5 for multi-QR posters). Without this, the canvas element
+            // keeps the initial 300x300 box and stretches the portrait poster.
+            aspectRatio: `${canvasSize.w} / ${canvasSize.h}`,
           }}
         />
         {rendering && (

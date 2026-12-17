@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { siteDescription, siteTitle } from '@/lib/site';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'QR Generator — профессиональный генератор QR-кодов',
+    name: siteTitle,
     short_name: 'QR Generator',
-    description:
-      'Бесплатный генератор QR-кодов: дизайн, логотипы, градиенты, экспорт PNG/JPG/SVG/PDF.',
+    description: siteDescription,
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

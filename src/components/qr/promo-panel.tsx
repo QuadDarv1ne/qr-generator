@@ -1,10 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { PROMO_BRANDS } from '@/lib/qr-types';
 import type { PromoBrandId, BrandFontStyle, MultiQrEntry } from '@/lib/qr-types';
-import { getPromoAccentColor, getPromoBrand } from '@/lib/qr-promo-renderer';
+import { getPromoAccentColor, getPromoBrand, renderPromoToCanvas } from '@/lib/qr-promo-renderer';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { Upload, X, Sparkles, Plus, Trash2, Layers } from 'lucide-react';
+import { Upload, X, Sparkles, Plus, Trash2, Layers, Package, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -35,9 +35,91 @@ export function PromoPanel() {
     removeMultiQrEntry,
   } = useQRStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [batchExporting, setBatchExporting] = useState(false);
+  // Live progress for the multi-brand ZIP export (done/total)
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
 
   const accent = getPromoAccentColor(promo);
   const brand = getPromoBrand(promo);
+
+  /**
+   * Generate promo posters for ALL brand presets using the current data and
+   * settings, then bundle them into a single ZIP file. Only brands with a
+   * known label are included (skips "custom"). Each poster is a 1080×1080 PNG.
+   * Progress is reported through batchProgress (i / total) so the button can
+   * show a live counter — 22 posters take several seconds.
+   */
+  const downloadAllBrandPosters = async () => {
+    setBatchExporting(true);
+    try {
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+
+      // Get the current QR data + design settings from the store
+      const state = useQRStore.getState();
+      const { encodeQRData } = await import('@/lib/qr-encoders');
+      const data = encodeQRData(state.dataType, state.formData);
+      if (!data || data.length < 2) {
+        toast.error('Введите данные в разделе «Содержимое» сначала');
+        setBatchExporting(false);
+        return;
+      }
+
+      const size = 1080;
+      const brands = PROMO_BRANDS.filter((b) => b.id !== 'custom');
+      setBatchProgress({ done: 0, total: brands.length });
+      let count = 0;
+      for (let i = 0; i < brands.length; i++) {
+        const b = brands[i];
+        const canvas = document.createElement('canvas');
+        await renderPromoToCanvas(canvas, {
+          data,
+          size,
+          promo: { ...promo, brand: b.id, customColor: null, multiQr: false, multiQrEntries: [], centerAvatar: null },
+          colors: state.colors,
+          dotShape: state.dotShape,
+          eyeFrame: state.eyeFrame,
+          eyeBall: state.eyeBall,
+          errorCorrection: state.errorCorrection,
+          marginPct: state.margin,
+          logo: state.logo.dataUrl,
+          logoSize: state.logoSize,
+          logoShape: state.logoShape,
+        });
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/png')
+        );
+        if (blob) {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          zip.file(`promo-${b.id}.png`, buf);
+          count++;
+        }
+        setBatchProgress({ done: i + 1, total: brands.length });
+        // Yield to the event loop so the UI can repaint between posters
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      // Standard download pattern (same as export-panel) — avoids the
+      // undeclared "file-saver" dependency (it was only a transitive
+      // package via jspdf and would break when jspdf is updated).
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `promo-posters-${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Архив с ${count} постерами сохранён`);
+    } catch (e) {
+      console.error(e);
+      toast.error('Не удалось создать архив');
+    } finally {
+      setBatchExporting(false);
+      setBatchProgress(null);
+    }
+  };
 
   const onPickAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -75,6 +157,7 @@ export function PromoPanel() {
         <Switch
           checked={promo.enabled}
           onCheckedChange={(v) => togglePromo(v)}
+          aria-label="Промо-режим"
         />
       </div>
 
@@ -85,10 +168,17 @@ export function PromoPanel() {
         </p>
       ) : (
         <>
-          {/* Brand preset grid */}
+          {/* Brand preset grid — 23 presets in an adaptive grid.
+              4 columns on the xl breakpoint (23 % 4 = 3 → 1 empty cell),
+              3 columns on smaller screens (23 % 3 = 2 → 2 empty cells). */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium text-muted-foreground">Бренд</Label>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium text-muted-foreground">Бренд</Label>
+              <span className="text-[10px] text-muted-foreground">
+                {PROMO_BRANDS.length} пресетов
+              </span>
+            </div>
+            <div className="grid grid-cols-3 xl:grid-cols-4 gap-1.5">
               {PROMO_BRANDS.map((b) => {
                 const color = b.useGradient && b.gradientStartColor
                   ? `linear-gradient(135deg, ${b.gradientStartColor}, ${b.gradientEndColor ?? b.primaryColor})`
@@ -99,6 +189,7 @@ export function PromoPanel() {
                     key={b.id}
                     onClick={() => setPromoBrand(b.id as PromoBrandId)}
                     title={b.hint}
+                    aria-pressed={isActive}
                     className={cn(
                       'group flex flex-col items-center gap-1 p-2 rounded-lg border transition-all',
                       isActive
@@ -315,6 +406,7 @@ export function PromoPanel() {
               <Switch
                 checked={promo.multiQr}
                 onCheckedChange={(v) => setPromo({ multiQr: v })}
+                aria-label="Мульти-QR режим"
               />
             </div>
 
@@ -395,6 +487,45 @@ export function PromoPanel() {
               ? 'Мульти-QR: каждый код использует свой бренд. Введите данные (URL и т.д.) прямо в карточках выше. Постер имеет вертикальный формат 4:5.'
               : 'Совет: данные (URL, Telegram, телефон и т.д.) берутся из раздела «Содержимое». Включите коррекцию ошибок H в «Настройках» для лучшей читаемости при наличии центрального аватара.'}
           </p>
+
+          {/* Download all brand posters */}
+          {!promo.multiQr && (
+            <div className="space-y-2">
+              <Button
+                onClick={downloadAllBrandPosters}
+                disabled={batchExporting}
+                variant="outline"
+                size="sm"
+                className="w-full"
+                aria-label="Скачать ZIP с промо-постерами всех брендов"
+              >
+                {batchExporting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    Генерация {batchProgress ? `${batchProgress.done}/${batchProgress.total}` : '...'}
+                  </>
+                ) : (
+                  <>
+                    <Package className="h-3.5 w-3.5 mr-1.5" />
+                    Скачать все бренды (ZIP)
+                  </>
+                )}
+              </Button>
+              {batchExporting && batchProgress && (
+                <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-200"
+                    style={{
+                      width: `${Math.round((batchProgress.done / batchProgress.total) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+              <p className="text-[10px] text-muted-foreground text-center">
+                22 постера 1080×1080 PNG — по одному на каждый брендовый пресет
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -506,7 +637,13 @@ function ToggleRow({
         <Label className="text-sm font-medium">{label}</Label>
         {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} />
+      {/* aria-label ties the switch to its row label for screen readers */}
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+        disabled={disabled}
+        aria-label={label}
+      />
     </div>
   );
 }
