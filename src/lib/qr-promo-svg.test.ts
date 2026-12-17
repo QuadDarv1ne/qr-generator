@@ -222,4 +222,21 @@ describe('generatePromoSvg', () => {
     expect(svg).toContain('#7B3FEE');
     expect(svg).toContain('#229ED9');
   });
+
+  test('QR clipPath uses local coordinates of the translated group', async () => {
+    const svg = await generatePromoSvg({
+      ...svgOpts,
+      promo: { ...basePromo, brand: 'youtube' },
+    });
+    // The <g clip-path="url(#clip-...)"> carries a translate() transform, so the
+    // referenced clipPath rect must start at 0,0 in the group's local user space.
+    // Absolute card coordinates here shifted the clip and cut the QR (and its
+    // finder eyes) off the card — regression from c21322f.
+    const clip = svg.match(/<clipPath id="clip-[^"]*"><rect x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"/);
+    expect(clip).not.toBeNull();
+    expect(clip![1]).toBe('0');
+    expect(clip![2]).toBe('0');
+    expect(Number(clip![3])).toBeGreaterThan(0);
+    expect(clip![3]).toBe(clip![4]);
+  });
 });

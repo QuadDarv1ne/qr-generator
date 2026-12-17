@@ -163,11 +163,14 @@ async function drawSingleCardSvg(
       `rx="${num(radius)}" fill="#FFFFFF" filter="url(#cardShadow)"/>`
   );
 
-  // Inner QR (translated + clipped to a rounded rect)
+  // Inner QR (translated + clipped to a rounded rect).
+  // The clipPath is referenced by the translated <g>, so its coordinates are
+  // the group's LOCAL user space (0..innerDrawSize), not poster coordinates —
+  // using cardX/cardY here shifted the clip and cut the QR (and its eyes) off.
   const innerRadius = W * 0.018;
   const clipId = `clip-${Math.round(cardX)}-${Math.round(cardY)}`;
   parts.push(
-    `<clipPath id="${clipId}"><rect x="${num(cardX + innerPad)}" y="${num(cardY + innerPad)}" ` +
+    `<clipPath id="${clipId}"><rect x="0" y="0" ` +
       `width="${num(innerDrawSize)}" height="${num(innerDrawSize)}" rx="${num(innerRadius)}"/></clipPath>`
   );
   parts.push(
