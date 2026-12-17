@@ -259,10 +259,17 @@ function drawEyeFrame(
   ctx.lineWidth = moduleSize;
   ctx.lineJoin = 'round';
 
+  // Frame path on the center line of the border modules so the stroke stays
+  // inside the 7x7 finder zone (rect on the zone boundary bleeds half a
+  // module into the quiet zone and breaks decodability — see svgEyeFrame).
+  const fx = x + moduleSize / 2;
+  const fy = y + moduleSize / 2;
+  const frameSize = outerSize - moduleSize;
+
   switch (shape) {
     case 'square':
       ctx.beginPath();
-      ctx.rect(x + 0.5, y + 0.5, outerSize - 1, outerSize - 1);
+      ctx.rect(fx, fy, frameSize, frameSize);
       ctx.stroke();
       break;
     case 'dot':
@@ -271,14 +278,14 @@ function drawEyeFrame(
       ctx.stroke();
       break;
     case 'rounded': {
-      const r = outerSize * 0.12;
-      roundRect(ctx, x, y, outerSize, outerSize, r);
+      const r = frameSize * 0.12;
+      roundRect(ctx, fx, fy, frameSize, frameSize, r);
       ctx.stroke();
       break;
     }
     case 'extra-rounded': {
-      const r = outerSize * 0.35;
-      roundRect(ctx, x, y, outerSize, outerSize, r);
+      const r = frameSize * 0.35;
+      roundRect(ctx, fx, fy, frameSize, frameSize, r);
       ctx.stroke();
       break;
     }
@@ -570,17 +577,25 @@ function svgEyeFrame(cx: number, cy: number, moduleSize: number, shape: EyeFrame
   const x = cx - half;
   const y = cy - half;
   const sw = `stroke="${stroke}" stroke-width="${num(moduleSize)}" stroke-linejoin="round" fill="none"`;
+  // The frame stroke must sit INSIDE the 7x7 finder zone: the rect path runs
+  // along the center line of the border modules (0.5m from the edge), so the
+  // moduleSize-wide stroke covers modules 0 and 6 exactly. Rects on the zone
+  // boundary bleed half a module into the quiet zone and distort the finder
+  // pattern, which breaks decodability (found via jsQR verification).
+  const fx = x + moduleSize / 2;
+  const fy = y + moduleSize / 2;
+  const frameSize = outerSize - moduleSize;
 
   switch (shape) {
     case 'square':
-      return `<rect x="${num(x + 0.5)}" y="${num(y + 0.5)}" width="${num(outerSize - 1)}" height="${num(outerSize - 1)}" ${sw}/>`;
+      return `<rect x="${num(fx)}" y="${num(fy)}" width="${num(frameSize)}" height="${num(frameSize)}" ${sw}/>`;
     case 'dot':
     case 'circle':
       return `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(half - moduleSize / 2)}" ${sw}/>`;
     case 'rounded':
-      return `<rect x="${num(x)}" y="${num(y)}" width="${num(outerSize)}" height="${num(outerSize)}" rx="${num(outerSize * 0.12)}" ${sw}/>`;
+      return `<rect x="${num(fx)}" y="${num(fy)}" width="${num(frameSize)}" height="${num(frameSize)}" rx="${num(frameSize * 0.12)}" ${sw}/>`;
     case 'extra-rounded':
-      return `<rect x="${num(x)}" y="${num(y)}" width="${num(outerSize)}" height="${num(outerSize)}" rx="${num(outerSize * 0.35)}" ${sw}/>`;
+      return `<rect x="${num(fx)}" y="${num(fy)}" width="${num(frameSize)}" height="${num(frameSize)}" rx="${num(frameSize * 0.35)}" ${sw}/>`;
   }
 }
 
