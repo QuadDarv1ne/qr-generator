@@ -13,76 +13,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-
-interface ColorPreset {
-  name: string;
-  mode: 'solid' | 'gradient';
-  foregroundColor?: string;
-  backgroundColor?: string;
-  gradientStartColor?: string;
-  gradientEndColor?: string;
-}
-
-const COLOR_PRESETS: ColorPreset[] = [
-  { name: 'Классический', mode: 'solid', foregroundColor: '#000000', backgroundColor: '#FFFFFF' },
-  { name: 'Индиго', mode: 'solid', foregroundColor: '#4F46E5', backgroundColor: '#FFFFFF' },
-  { name: 'Изумруд', mode: 'solid', foregroundColor: '#059669', backgroundColor: '#FFFFFF' },
-  { name: 'Гранат', mode: 'solid', foregroundColor: '#DC2626', backgroundColor: '#FFFFFF' },
-  { name: 'Графит', mode: 'solid', foregroundColor: '#111827', backgroundColor: '#F3F4F6' },
-  { name: 'Ночь', mode: 'solid', foregroundColor: '#F8FAFC', backgroundColor: '#0F172A' },
-  { name: 'Закат', mode: 'gradient', gradientStartColor: '#F97316', gradientEndColor: '#7C3AED' },
-  { name: 'Океан', mode: 'gradient', gradientStartColor: '#06B6D4', gradientEndColor: '#8B5CF6' },
-];
-
-/** Seasonal / mood-based color themes — each is a small set of coordinated colors. */
-interface ColorTheme {
-  id: string;
-  name: string;
-  presets: ColorPreset[];
-}
-
-const COLOR_THEMES: ColorTheme[] = [
-  {
-    id: 'seasons',
-    name: 'Сезоны',
-    presets: [
-      { name: 'Весна', mode: 'gradient', gradientStartColor: '#A8E063', gradientEndColor: '#56AB2F' },
-      { name: 'Лето', mode: 'gradient', gradientStartColor: '#F7971E', gradientEndColor: '#FFD200' },
-      { name: 'Осень', mode: 'gradient', gradientStartColor: '#D38312', gradientEndColor: '#A83279' },
-      { name: 'Зима', mode: 'gradient', gradientStartColor: '#4CB8C4', gradientEndColor: '#3CD3AD' },
-    ],
-  },
-  {
-    id: 'mood',
-    name: 'Настроение',
-    presets: [
-      { name: 'Огонь', mode: 'gradient', gradientStartColor: '#FF512F', gradientEndColor: '#DD2476' },
-      { name: 'Лаванда', mode: 'gradient', gradientStartColor: '#8E2DE2', gradientEndColor: '#4A00E0' },
-      { name: 'Мята', mode: 'gradient', gradientStartColor: '#00B09B', gradientEndColor: '#96C93D' },
-      { name: 'Розовый', mode: 'gradient', gradientStartColor: '#EE9CA7', gradientEndColor: '#FFDDE1' },
-    ],
-  },
-  {
-    id: 'pastel',
-    name: 'Пастель',
-    presets: [
-      { name: 'Пудра', mode: 'solid', foregroundColor: '#E8B4B8', backgroundColor: '#FFF5F7' },
-      { name: 'Мята', mode: 'solid', foregroundColor: '#9DC4B5', backgroundColor: '#F0F7F4' },
-      { name: 'Лаванда', mode: 'solid', foregroundColor: '#B5A8D4', backgroundColor: '#F5F2FA' },
-      { name: 'Голубой', mode: 'solid', foregroundColor: '#A8C5DA', backgroundColor: '#F0F5FA' },
-    ],
-  },
-  {
-    id: 'mono',
-    name: 'Монохром',
-    presets: [
-      { name: 'Чёрный', mode: 'solid', foregroundColor: '#000000', backgroundColor: '#FFFFFF' },
-      { name: 'Тёмно-серый', mode: 'solid', foregroundColor: '#374151', backgroundColor: '#F9FAFB' },
-      { name: 'Серый', mode: 'solid', foregroundColor: '#6B7280', backgroundColor: '#F3F4F6' },
-      { name: 'Светло-серый', mode: 'solid', foregroundColor: '#9CA3AF', backgroundColor: '#F9FAFB' },
-    ],
-  },
-];
+import { AlertTriangle } from 'lucide-react';
+import { COLOR_PRESETS, COLOR_THEMES } from '@/lib/qr-color-presets';
+import type { ColorPreset } from '@/lib/qr-color-presets';
+import { checkQRColorContrast } from '@/lib/qr-contrast';
 
 function ColorPicker({
   label,
@@ -119,6 +53,10 @@ function ColorPicker({
 export function ColorPanel() {
   const { colors, updateColors } = useQRStore();
 
+  // Warn early: light module colors (< ~3:1 against the background) merge
+  // with it during decoding and the code stops scanning.
+  const contrast = checkQRColorContrast(colors);
+
   const applyPreset = (preset: ColorPreset) => {
     if (preset.mode === 'solid') {
       updateColors({
@@ -137,6 +75,17 @@ export function ColorPanel() {
 
   return (
     <div className="space-y-5">
+      {/* Low-contrast warning */}
+      {!contrast.ok && contrast.worst && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+          <p className="text-xs leading-snug text-amber-700 dark:text-amber-400">
+            Цвет «{contrast.worst}» слабо контрастирует с фоном ({contrast.min.toFixed(1)}:1) —
+            код может не сканироваться. Выберите более тёмный оттенок.
+          </p>
+        </div>
+      )}
+
       {/* Presets */}
       <div className="space-y-2">
         <Label className="text-xs font-medium text-muted-foreground">Готовые схемы</Label>

@@ -5,6 +5,7 @@ import { useQRStore } from '@/lib/qr-store';
 import { encodeQRData, validateQRData } from '@/lib/qr-encoders';
 import { renderQRToCanvas, getPrintPresetConfig } from '@/lib/qr-renderer';
 import { renderPromoToCanvas as renderPromo, buildInnerColors } from '@/lib/qr-promo-renderer';
+import { checkQRColorContrast } from '@/lib/qr-contrast';
 import { Button } from '@/components/ui/button';
 import { ScanLine, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -192,10 +193,26 @@ export function QRPreview() {
             : 'QR-код сканируется, но содержимое отличается от ожидаемого',
         });
       } else {
-        setScanResult({
-          ok: false,
-          message: 'Код не распознан. Попробуйте увеличить коррекцию ошибок (H) или уменьшить логотип.',
-        });
+        // Diagnose the likely cause instead of generic advice: light module
+        // colors are the most common reason (decoders binarize by luminance),
+        // then an oversized logo, then data density.
+        const contrast = checkQRColorContrast(scanColors);
+        if (!contrast.ok && contrast.worst) {
+          setScanResult({
+            ok: false,
+            message: `Код не распознан: цвет «${contrast.worst}» сливается с фоном (${contrast.min.toFixed(1)}:1). Выберите более тёмный цвет QR-кода во вкладке «Цвета».`,
+          });
+        } else if (logo.dataUrl && logoSize > 25) {
+          setScanResult({
+            ok: false,
+            message: 'Код не распознан: логотип слишком крупный. Уменьшите логотип во вкладке «Логотип».',
+          });
+        } else {
+          setScanResult({
+            ok: false,
+            message: 'Код не распознан. Попробуйте увеличить коррекцию ошибок (H) или уменьшить логотип.',
+          });
+        }
       }
     } catch {
       setScanResult({ ok: false, message: 'Не удалось выполнить проверку' });
