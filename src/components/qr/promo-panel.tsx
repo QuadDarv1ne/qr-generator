@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { useQRStore } from '@/lib/qr-store';
 import { PROMO_BRANDS } from '@/lib/qr-types';
 import type { PromoBrandId, BrandFontStyle, MultiQrEntry } from '@/lib/qr-types';
-import { getPromoAccentColor, getPromoBrand, renderPromoToCanvas } from '@/lib/qr-promo-renderer';
+import { buildInnerColors, getPromoAccentColor, getPromoBrand, renderPromoToCanvas } from '@/lib/qr-promo-renderer';
+import { checkQRColorContrast } from '@/lib/qr-contrast';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -17,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { Upload, X, Sparkles, Plus, Trash2, Layers, Package, Loader2 } from 'lucide-react';
+import { Upload, X, Sparkles, Plus, Trash2, Layers, Package, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -41,6 +42,9 @@ export function PromoPanel() {
 
   const accent = getPromoAccentColor(promo);
   const brand = getPromoBrand(promo);
+  // Effective QR colors on the white poster card — warn when they are too
+  // light to scan (same check as the color panel, but for the promo palette).
+  const promoContrast = checkQRColorContrast(buildInnerColors(promo));
 
   /**
    * Generate promo posters for ALL brand presets using the current data and
@@ -209,6 +213,19 @@ export function PromoPanel() {
               })}
             </div>
           </div>
+
+          {/* Low-contrast QR warning — the poster QR sits on a white card, so
+              light brand colors (or a light custom accent) may not scan. */}
+          {!promoContrast.ok && promoContrast.worst && (
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+              <p className="text-xs leading-snug text-amber-700 dark:text-amber-400">
+                Цвет QR-кода «{promoContrast.worst}» слабо контрастирует с белой карточкой постера (
+                {promoContrast.min.toFixed(1)}:1) — код может не сканироваться. Выберите другой бренд
+                или тёмный цвет акцента.
+              </p>
+            </div>
+          )}
 
           {/* Custom label */}
           <div className="space-y-1.5">

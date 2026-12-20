@@ -219,8 +219,10 @@ describe('generatePromoSvg', () => {
       promo: { ...basePromo, brand: 'telegram' },
     });
     expect(svg).toContain('linearGradient');
+    // QR gradient stops: start #7B3FEE, end darkened to #1B87C2 so the modules
+    // stay scannable on the white card (the original #229ED9 end was too light).
     expect(svg).toContain('#7B3FEE');
-    expect(svg).toContain('#229ED9');
+    expect(svg).toContain('#1B87C2');
   });
 
   test('QR clipPath uses local coordinates of the translated group', async () => {

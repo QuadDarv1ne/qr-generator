@@ -1,12 +1,16 @@
 import { describe, test, expect } from 'bun:test';
+import sharp from 'sharp';
+import jsQR from 'jsqr';
 import {
   resolveBrand,
   buildInnerColors,
   getPromoBrand,
   getPromoAccentColor,
 } from './qr-promo-renderer';
+import { generateQRSVG } from './qr-renderer';
 import { PROMO_BRANDS, DEFAULT_PROMO_SETTINGS } from './qr-types';
 import type { PromoSettings } from './qr-types';
+import { checkQRColorContrast, MIN_QR_CONTRAST } from './qr-contrast';
 
 describe('promo brand resolution', () => {
   test('youtube preset is the default brand', () => {
@@ -136,7 +140,9 @@ describe('buildInnerColors', () => {
     const colors = buildInnerColors(promo);
     expect(colors.mode).toBe('gradient');
     expect(colors.gradientStartColor).toBe('#7B3FEE');
-    expect(colors.gradientEndColor).toBe('#229ED9');
+    // Darkened gradient end (qrGradientEnd) so the code stays scannable on the
+    // white card — the original #229ED9 was too light for reliable decoding.
+    expect(colors.gradientEndColor).toBe('#1B87C2');
     expect(colors.gradientType).toBe('linear');
   });
 
@@ -160,6 +166,22 @@ describe('buildInnerColors', () => {
         brand: b.id,
       };
       expect(buildInnerColors(promo).backgroundColor).toBe('#FFFFFF');
+    }
+  });
+
+  test('every brand QR color is scannable on the white card', () => {
+    // Regression: light brand colors (T-Bank yellow, ORCID green, X white,
+    // light gradient ends) merged with the white poster card and broke
+    // decoding. Every brand's effective QR colors must clear MIN_QR_CONTRAST.
+    for (const b of PROMO_BRANDS) {
+      const promo: PromoSettings = {
+        ...DEFAULT_PROMO_SETTINGS,
+        enabled: true,
+        brand: b.id,
+      };
+      const check = checkQRColorContrast(buildInnerColors(promo));
+      expect(check.ok).toBe(true);
+      expect(check.min).toBeGreaterThanOrEqual(MIN_QR_CONTRAST);
     }
   });
 });
@@ -201,4 +223,38 @@ describe('getPromoBrand / getPromoAccentColor', () => {
     };
     expect(getPromoAccentColor(promo)).toBe('#A6CE39');
   });
+});
+
+describe('promo inner QR scanability (jsQR)', () => {
+  // The inner QR (brand colors on the white card, without poster decorations)
+  // is what phones actually scan. Rasterize it exactly like /api/qr does and
+  // decode with jsQR — regression guard for light brand colors.
+  const decodeInner = async (brand: PromoSettings['brand']): Promise<string | null> => {
+    const promo: PromoSettings = { ...DEFAULT_PROMO_SETTINGS, enabled: true, brand };
+    const svg = await generateQRSVG({
+      data: 'https://example.com',
+      size: 1024,
+      colors: buildInnerColors(promo),
+      dotShape: 'square',
+      eyeFrame: 'square',
+      eyeBall: 'square',
+      errorCorrection: 'H',
+      margin: 1024 * 0.08,
+    });
+    const png = await sharp(Buffer.from(svg), { density: 144 })
+      .resize(1024, 1024)
+      .png()
+      .toBuffer();
+    const { data, info } = await sharp(png).raw().ensureAlpha().toBuffer({ resolveWithObject: true });
+    const code = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+    return code ? code.data : null;
+  };
+
+  // Every brand's inner QR must decode — light colors (T-Bank yellow, ORCID
+  // green, X white) merged with the white card and broke scanning.
+  for (const b of PROMO_BRANDS) {
+    test(`${b.id} inner QR decodes`, async () => {
+      expect(await decodeInner(b.id)).toBe('https://example.com');
+    });
+  }
 });

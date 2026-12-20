@@ -45,6 +45,9 @@ interface ResolvedBrand {
   useGradient?: boolean;
   gradientStartColor?: string;
   gradientEndColor?: string;
+  qrColor?: string;
+  qrGradientStart?: string;
+  qrGradientEnd?: string;
   centerLogoKey?: 'telegram' | 'max' | 'whatsapp' | 'none';
 }
 
@@ -62,37 +65,44 @@ function resolveBrand(promo: PromoSettings): ResolvedBrand {
 
 function buildInnerColors(promo: PromoSettings): QRColorSettings {
   const brand = resolveBrand(promo);
+  // Light brand colors (T-Bank yellow, ORCID green, X white) are invisible
+  // to decoders on the white card — use the darkened qrColor/qrGradient
+  // variants when present. An explicit customColor always wins.
+  const useCustom = Boolean(promo.customColor);
   if (brand.useGradient && brand.gradientStartColor && brand.gradientEndColor) {
+    const start = useCustom ? brand.gradientStartColor : brand.qrGradientStart ?? brand.gradientStartColor;
+    const end = useCustom ? brand.gradientEndColor : brand.qrGradientEnd ?? brand.gradientEndColor;
     return {
       mode: 'gradient',
-      foregroundColor: brand.gradientStartColor,
+      foregroundColor: start,
       backgroundColor: '#FFFFFF',
       gradientType: 'linear',
-      gradientStartColor: brand.gradientStartColor,
-      gradientEndColor: brand.gradientEndColor,
+      gradientStartColor: start,
+      gradientEndColor: end,
       gradientRotation: 135,
       useSeparateDotColor: false,
-      dotColor: brand.gradientStartColor,
+      dotColor: start,
       transparentBackground: false,
       useSeparateEyeColor: false,
-      eyeFrameColor: brand.gradientStartColor,
-      eyeBallColor: brand.gradientEndColor,
+      eyeFrameColor: start,
+      eyeBallColor: end,
     };
   }
+  const solid = useCustom ? brand.primaryColor : brand.qrColor ?? brand.primaryColor;
   return {
     mode: 'solid',
-    foregroundColor: brand.primaryColor,
+    foregroundColor: solid,
     backgroundColor: '#FFFFFF',
     gradientType: 'linear',
-    gradientStartColor: brand.primaryColor,
-    gradientEndColor: brand.primaryColor,
+    gradientStartColor: solid,
+    gradientEndColor: solid,
     gradientRotation: 0,
     useSeparateDotColor: false,
-    dotColor: brand.primaryColor,
+    dotColor: solid,
     transparentBackground: false,
     useSeparateEyeColor: false,
-    eyeFrameColor: brand.primaryColor,
-    eyeBallColor: brand.primaryColor,
+    eyeFrameColor: solid,
+    eyeBallColor: solid,
   };
 }
 
@@ -281,7 +291,10 @@ function drawPictogramSvg(
   key: 'telegram' | 'max' | 'whatsapp',
   color: string
 ): string[] {
-  const r = cardSize * 0.18;
+  // Keep the pictogram circle small: a large center overlay covers critical
+  // QR modules and breaks decoding even at EC=H (verified empirically — a
+  // circle at 0.18*cardSize covers ~12.6% of the QR area and fails to decode).
+  const r = cardSize * 0.12;
   const parts: string[] = [];
   // White circular background
   parts.push(`<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="#FFFFFF"/>`);

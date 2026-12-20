@@ -233,6 +233,17 @@ export interface PromoBrand {
   useGradient?: boolean;
   gradientStartColor?: string;
   gradientEndColor?: string;
+  /**
+   * Darkened variant of the brand color used for the QR modules themselves.
+   * Light brand colors (T-Bank yellow, ORCID green, X white) are invisible
+   * to decoders on the white card — the poster decorations keep the bright
+   * brand color, the QR gets the scannable one (contrast >= 3.1:1, verified
+   * with jsQR).
+   */
+  qrColor?: string;
+  /** Darkened gradient stops for the QR modules (gradient brands only) */
+  qrGradientStart?: string;
+  qrGradientEnd?: string;
   /** Optional emoji/icon overlay key drawn in the center instead of the SCAN ME box */
   centerLogoKey?: 'telegram' | 'max' | 'whatsapp' | 'none';
   /** Hint shown on the preset card */
@@ -276,6 +287,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'orcid',
     label: 'ORCID',
     primaryColor: '#A6CE39',
+    qrColor: '#5C8A1E',
     hint: 'Научный профиль',
   },
   {
@@ -285,6 +297,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     useGradient: true,
     gradientStartColor: '#7B3FEE',
     gradientEndColor: '#229ED9',
+    qrGradientEnd: '#1B87C2',
     centerLogoKey: 'telegram',
     hint: 'Telegram-канал',
   },
@@ -292,6 +305,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'whatsapp',
     label: 'WhatsApp',
     primaryColor: '#25D366',
+    qrColor: '#128C7E',
     centerLogoKey: 'whatsapp',
     hint: 'Чат WhatsApp',
   },
@@ -302,6 +316,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     useGradient: true,
     gradientStartColor: '#6C5CE7',
     gradientEndColor: '#00A3FF',
+    qrGradientEnd: '#0077CC',
     centerLogoKey: 'max',
     hint: 'MAX мессенджер',
   },
@@ -310,12 +325,14 @@ export const PROMO_BRANDS: PromoBrand[] = [
     label: 'ТБанк',
     subtitle: 'Перевод по СБП',
     primaryColor: '#FFDD2D',
+    qrColor: '#A16207',
     hint: 'Перевод по СБП',
   },
   {
     id: 'stepik',
     label: 'Stepik',
     primaryColor: '#1FA8E0',
+    qrColor: '#0E7AB8',
     hint: 'Курсы Stepik',
   },
   {
@@ -328,6 +345,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'taplink',
     label: 'Taplink',
     primaryColor: '#0EAE6E',
+    qrColor: '#0B8A57',
     hint: 'Мультиссылка',
   },
   {
@@ -346,6 +364,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'x',
     label: 'X',
     primaryColor: '#FFFFFF',
+    qrColor: '#000000',
     hint: 'X (Twitter)',
   },
   {
@@ -355,6 +374,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     useGradient: true,
     gradientStartColor: '#FEDA75',
     gradientEndColor: '#E1306C',
+    qrGradientStart: '#C2410C',
     hint: 'Instagram-аккаунт',
   },
   {
@@ -381,6 +401,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'chess',
     label: 'Chess.com',
     primaryColor: '#7FA650',
+    qrColor: '#5C7A38',
     hint: 'Шахматный профиль',
   },
   {
@@ -394,6 +415,7 @@ export const PROMO_BRANDS: PromoBrand[] = [
     id: 'custom',
     label: '',
     primaryColor: '#FF6B00',
+    qrColor: '#D95A00',
     hint: 'Свой бренд',
   },
 ];
