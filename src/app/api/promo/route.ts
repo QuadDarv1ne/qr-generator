@@ -24,8 +24,11 @@ const EYE_BALLS: EyeBallShape[] = ['square', 'dot', 'rounded', 'circle'];
 const EC_LEVELS: ErrorCorrectionLevel[] = ['L', 'M', 'Q', 'H'];
 const BRAND_IDS = PROMO_BRANDS.map((b) => b.id);
 
+/** Only #RGB or #RRGGBB — 4/5/8-digit forms are not valid CSS colors. */
 const isHexColor = (v: string | null): v is string =>
-  !!v && /^#[0-9a-fA-F]{3,8}$/.test(v);
+  !!v && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v);
+
+const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 const pick = <T>(list: readonly T[], v: string | null, fallback: T): T =>
   list.includes(v as T) ? (v as T) : fallback;
@@ -212,7 +215,7 @@ export async function POST(request: NextRequest) {
   }
 
   const schema = z.object({
-    data: z.string().trim().min(2, 'Поле "data" обязательно').max(10000).default('https://example.com'),
+    data: z.string().trim().min(2, 'Поле "data" обязательно (минимум 2 символа)').max(10000),
     brand: z.enum(BRAND_IDS as [string, ...string[]]).default('youtube'),
     size: z.number().int().min(256).max(2048).default(1080),
     margin: z.number().min(0).max(20).default(8),
@@ -223,8 +226,8 @@ export async function POST(request: NextRequest) {
     format: z.enum(['png', 'jpg', 'svg']).default('png'),
     label: z.string().default(''),
     subtitle: z.string().default(''),
-    accent: z.string().nullable().optional(),
-    bg: z.string().default('#000000'),
+    accent: z.string().regex(HEX_COLOR_RE, 'Ожидается HEX-цвет вида #RRGGBB').nullable().optional(),
+    bg: z.string().regex(HEX_COLOR_RE, 'Ожидается HEX-цвет вида #RRGGBB').default('#000000'),
     font: z.enum(['handwriting', 'bold']).default('handwriting'),
     scanMe: z.boolean().default(true),
     arrow: z.boolean().default(true),
@@ -263,6 +266,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: capacityError }, { status: 400 });
     }
   } else {
+    // multiQr mode requires at least one entry with valid data
+    if (p.entries.length === 0) {
+      return NextResponse.json(
+        { error: 'Для multiQr=true требуется хотя бы одна запись в массиве "entries"' },
+        { status: 400 }
+      );
+    }
     // Validate each entry
     for (const [i, entry] of p.entries.entries()) {
       const e = validateQRData(entry.data, p.ec as ErrorCorrectionLevel);

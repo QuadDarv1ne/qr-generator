@@ -22,8 +22,9 @@ const EYE_BALLS: EyeBallShape[] = ['square', 'dot', 'rounded', 'circle'];
 const EC_LEVELS: ErrorCorrectionLevel[] = ['L', 'M', 'Q', 'H'];
 const LOGO_SHAPES: LogoShape[] = ['rounded', 'circle', 'square'];
 
+/** Only #RGB or #RRGGBB — 4/5/8-digit forms are not valid CSS colors. */
 const isHexColor = (v: string | null): v is string =>
-  !!v && /^#[0-9a-fA-F]{3,8}$/.test(v);
+  !!v && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v);
 
 const pick = <T>(list: readonly T[], v: string | null, fallback: T): T =>
   list.includes(v as T) ? (v as T) : fallback;
@@ -37,7 +38,7 @@ const intParam = (sp: URLSearchParams, name: string, fallback: number, min: numb
 const hexColor = (def: string) =>
   z
     .string()
-    .regex(/^#[0-9a-fA-F]{3,8}$/, 'Ожидается HEX-цвет вида #RRGGBB')
+    .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Ожидается HEX-цвет вида #RRGGBB')
     .default(def);
 
 /** Rasterize an SVG string into a PNG buffer via sharp (libvips). */

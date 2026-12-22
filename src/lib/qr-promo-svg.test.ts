@@ -75,6 +75,24 @@ describe('generatePromoSvg', () => {
     expect(svg).toContain('fill="#1A1A2E"');
   });
 
+  test('falls back to black for a malformed background color', async () => {
+    const svg = await generatePromoSvg({
+      ...svgOpts,
+      promo: { ...basePromo, brand: 'youtube', backgroundColor: '"><script>' },
+    });
+    expect(svg).not.toContain('<script>');
+    expect(svg).toContain('fill="#000000"');
+  });
+
+  test('falls back to the brand color for a malformed custom color', async () => {
+    const svg = await generatePromoSvg({
+      ...svgOpts,
+      promo: { ...basePromo, brand: 'youtube', customColor: 'red' },
+    });
+    expect(svg).not.toContain('red');
+    expect(svg).toMatch(/stroke="#FF0000"/);
+  });
+
   test('includes the brand label text', async () => {
     const svg = await generatePromoSvg({
       ...svgOpts,

@@ -59,7 +59,7 @@ function resolveBrand(promo: PromoSettings): ResolvedBrand {
   const customSubtitle = typeof promo.customSubtitle === 'string' ? promo.customSubtitle : '';
   if (customLabel.trim()) result.label = customLabel.trim();
   if (customSubtitle.trim()) result.subtitle = customSubtitle.trim();
-  if (promo.customColor) result.primaryColor = promo.customColor;
+  if (promo.customColor) result.primaryColor = safeColor(promo.customColor, result.primaryColor);
   return result;
 }
 
@@ -107,6 +107,16 @@ function buildInnerColors(promo: PromoSettings): QRColorSettings {
 }
 
 const num = (n: number) => (Math.round(n * 100) / 100).toString();
+
+/**
+ * Colors end up inside SVG attributes (fill="..."). Never trust a caller:
+ * anything that is not a plain #RGB/#RRGGBB hex falls back to the given
+ * default, so a malformed color can never break the SVG or inject markup.
+ */
+const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+function safeColor(value: string | null | undefined, fallback: string): string {
+  return value && HEX_RE.test(value) ? value : fallback;
+}
 
 /** Build the inner QR SVG (without the outer <svg> wrapper) for embedding. */
 async function buildInnerQrSvg(
@@ -222,7 +232,7 @@ async function drawSingleCardSvg(
     ? brand.gradientStartColor ?? brand.primaryColor
     : brand.primaryColor;
 
-  if (centerAvatar) {
+  if (centerAvatar && /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(centerAvatar)) {
     // Draw a white circle + embed the avatar image (clipped to a circle)
     const r = cardSize * 0.20;
     const avatarClipId = `avatar-${Math.round(cx)}-${Math.round(cy)}`;
@@ -586,7 +596,7 @@ export async function generatePromoSvg(options: PromoSvgOptions): Promise<string
   );
 
   // Background
-  parts.push(`<rect width="100%" height="100%" fill="${promo.backgroundColor || '#000000'}"/>`);
+  parts.push(`<rect width="100%" height="100%" fill="${safeColor(promo.backgroundColor, '#000000')}"/>`);
 
   if (isMulti) {
     const multiParts = await drawMultiQrPosterSvg(

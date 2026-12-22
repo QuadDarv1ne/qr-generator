@@ -1,29 +1,31 @@
 /**
  * Integration tests for the /api/promo REST endpoint.
  *
- * These tests start a real fetch against the running dev server (port 3000).
- * If the server isn't running, the tests are skipped (Bun's `t.skipIf`).
+ * The route handlers are called directly with a NextRequest — no dev server
+ * required, so the tests always run (they used to be skipped when the server
+ * was not up).
  */
 import { describe, test, expect } from 'bun:test';
+import { NextRequest } from 'next/server';
+import { GET, POST } from './route';
 
-const BASE = process.env.QR_API_URL || 'http://localhost:3000';
+const get = (query: string) =>
+  GET(new NextRequest(`http://localhost:3000/api/promo?${query}`));
 
-async function isServerUp(): Promise<boolean> {
-  try {
-    const res = await fetch(`${BASE}/api/promo?data=test&format=svg`, { method: 'GET' });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+const post = (body: unknown | string) => {
+  const payload = typeof body === 'string' ? body : JSON.stringify(body);
+  return POST(
+    new NextRequest('http://localhost:3000/api/promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+    })
+  );
+};
 
-const SERVER_UP = await isServerUp();
-
-describe.skipIf(!SERVER_UP)('GET /api/promo', () => {
+describe('GET /api/promo', () => {
   test('returns a PNG image for brand=youtube', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=https://example.com&brand=youtube&format=png&size=512`
-    );
+    const res = await get('data=https://example.com&brand=youtube&format=png&size=512');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
     const buf = await res.arrayBuffer();
@@ -37,9 +39,7 @@ describe.skipIf(!SERVER_UP)('GET /api/promo', () => {
   });
 
   test('returns an SVG image for format=svg', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=https://example.com&brand=telegram&format=svg&size=600`
-    );
+    const res = await get('data=https://example.com&brand=telegram&format=svg&size=600');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('image/svg+xml');
     const text = await res.text();
@@ -48,16 +48,14 @@ describe.skipIf(!SERVER_UP)('GET /api/promo', () => {
   });
 
   test('returns 400 when data is missing', async () => {
-    const res = await fetch(`${BASE}/api/promo?format=png`);
+    const res = await get('format=png');
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toBeTruthy();
   });
 
   test('respects custom accent color', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=test&brand=youtube&format=svg&accent=%2300FF00`
-    );
+    const res = await get('data=test&brand=youtube&format=svg&accent=%2300FF00');
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain('#00FF00');
@@ -65,50 +63,56 @@ describe.skipIf(!SERVER_UP)('GET /api/promo', () => {
   });
 
   test('respects custom label', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=test&brand=youtube&format=svg&label=@MyChannel`
-    );
+    const res = await get('data=test&brand=youtube&format=svg&label=@MyChannel');
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain('@MyChannel');
   });
 
   test('omits SCAN ME for telegram brand (has pictogram)', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=test&brand=telegram&format=svg`
-    );
+    const res = await get('data=test&brand=telegram&format=svg');
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).not.toContain('SCAN ME');
   });
 
   test('omits arrow when arrow=0', async () => {
-    const res = await fetch(
-      `${BASE}/api/promo?data=test&brand=youtube&format=svg&arrow=0`
-    );
+    const res = await get('data=test&brand=youtube&format=svg&arrow=0');
     expect(res.status).toBe(200);
     const text = await res.text();
     // No thick stroked path (the arrow body uses stroke-width = 4% of size)
     expect(text).not.toMatch(/stroke-width="24"/); // 4% of 600
   });
+
+  test('rejects a malformed accent color', async () => {
+    const res = await get('data=test&brand=youtube&format=svg&accent=%22%3E%3Cscript%3E');
+    // Malformed colors are ignored and the brand color is used instead
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain('<script>');
+    expect(text).toContain('#FF0000');
+  });
+
+  test('rejects a malformed background color', async () => {
+    const res = await get('data=test&brand=youtube&format=svg&bg=red');
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain('fill="#000000"');
+  });
 });
 
-describe.skipIf(!SERVER_UP)('POST /api/promo', () => {
+describe('POST /api/promo', () => {
   test('generates a multi-QR poster', async () => {
-    const res = await fetch(`${BASE}/api/promo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        data: 'https://example.com',
-        multiQr: true,
-        multiQrTitle: 'ПОДПИСАТЬСЯ',
-        entries: [
-          { brand: 'youtube', data: 'https://youtube.com/@test', label: 'YouTube' },
-          { brand: 'telegram', data: 'https://t.me/test', label: 'Telegram' },
-        ],
-        format: 'png',
-        size: 600,
-      }),
+    const res = await post({
+      data: 'https://example.com',
+      multiQr: true,
+      multiQrTitle: 'ПОДПИСАТЬСЯ',
+      entries: [
+        { brand: 'youtube', data: 'https://youtube.com/@test', label: 'YouTube' },
+        { brand: 'telegram', data: 'https://t.me/test', label: 'Telegram' },
+      ],
+      format: 'png',
+      size: 600,
     });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
@@ -117,15 +121,11 @@ describe.skipIf(!SERVER_UP)('POST /api/promo', () => {
   });
 
   test('generates a single-brand poster via POST', async () => {
-    const res = await fetch(`${BASE}/api/promo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        data: 'https://example.com',
-        brand: 'discord',
-        format: 'svg',
-        size: 800,
-      }),
+    const res = await post({
+      data: 'https://example.com',
+      brand: 'discord',
+      format: 'svg',
+      size: 800,
     });
     expect(res.status).toBe(200);
     const text = await res.text();
@@ -135,26 +135,53 @@ describe.skipIf(!SERVER_UP)('POST /api/promo', () => {
   });
 
   test('returns 400 for invalid JSON', async () => {
-    const res = await fetch(`${BASE}/api/promo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: 'not json',
+    const res = await post('not json');
+    expect(res.status).toBe(400);
+  });
+
+  test('returns 400 when data is missing', async () => {
+    const res = await post({ brand: 'youtube', format: 'svg' });
+    expect(res.status).toBe(400);
+  });
+
+  test('returns 400 for an invalid accent color', async () => {
+    const res = await post({
+      data: 'https://example.com',
+      accent: '"><script>alert(1)</script>',
+      format: 'svg',
+    });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBeTruthy();
+  });
+
+  test('returns 400 for an invalid background color', async () => {
+    const res = await post({
+      data: 'https://example.com',
+      bg: 'red',
+      format: 'svg',
     });
     expect(res.status).toBe(400);
   });
 
+  test('returns 400 when multi-QR has no entries', async () => {
+    const res = await post({
+      data: 'https://example.com',
+      multiQr: true,
+      entries: [],
+      format: 'svg',
+    });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBeTruthy();
+  });
+
   test('returns 400 when multi-QR entry data is too short', async () => {
-    const res = await fetch(`${BASE}/api/promo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        data: 'https://example.com',
-        multiQr: true,
-        entries: [
-          { brand: 'youtube', data: 'x', label: '' },
-        ],
-        format: 'svg',
-      }),
+    const res = await post({
+      data: 'https://example.com',
+      multiQr: true,
+      entries: [{ brand: 'youtube', data: 'x', label: '' }],
+      format: 'svg',
     });
     expect(res.status).toBe(400);
     const body = await res.json();
