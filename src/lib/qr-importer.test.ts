@@ -141,4 +141,38 @@ describe('importQRContent', () => {
     const r = importQRContent('   ');
     expect(r.dataType).toBe('text');
   });
+
+  test('vcard с folded lines разворачивается (RFC 6350)', () => {
+    const folded = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'N:Иванов;Иван;;;',
+      'FN:Иван Иванов',
+      'URL:https://example.com/very/long/path/that/wraps/across',
+      '  multiple/lines/when/long',
+      'END:VCARD',
+    ].join('\r\n');
+    const r = importQRContent(folded);
+    expect(r.dataType).toBe('vcard');
+    expect(r.formData.vcard.url).toBe(
+      'https://example.com/very/long/path/that/wraps/acrossmultiple/lines/when/long'
+    );
+  });
+
+  test('vevent с folded lines разворачивается (RFC 5545)', () => {
+    const folded = [
+      'BEGIN:VEVENT',
+      'SUMMARY:Very long event title that has been folded by the',
+      '  encoder into two physical lines',
+      'DTSTART:20260820T090000',
+      'DTEND:20260820T100000',
+      'END:VEVENT',
+    ].join('\r\n');
+    const r = importQRContent(folded);
+    expect(r.dataType).toBe('event');
+    expect(r.formData.event.title).toBe(
+      'Very long event title that has been folded by theencoder into two physical lines'
+    );
+    expect(r.formData.event.startDate).toBe('2026-08-20');
+  });
 });

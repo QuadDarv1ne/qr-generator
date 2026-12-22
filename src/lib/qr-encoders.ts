@@ -202,14 +202,16 @@ function encodeEvent(ev: QRDataForms['event']): string {
   };
   const start = fmtDate(ev.startDate, ev.startTime);
   const end = fmtDate(ev.endDate, ev.endTime);
+  // RFC 5545 TEXT escaping — same rules as vCard: `\`, `;`, `,` and literal \n
+  const esc = escapeVCardValue;
   const lines = [
     'BEGIN:VEVENT',
-    `SUMMARY:${ev.title || 'Событие'}`,
+    `SUMMARY:${esc(ev.title || 'Событие')}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,
   ];
-  if (ev.location) lines.push(`LOCATION:${ev.location}`);
-  if (ev.description) lines.push(`DESCRIPTION:${ev.description}`);
+  if (ev.location) lines.push(`LOCATION:${esc(ev.location)}`);
+  if (ev.description) lines.push(`DESCRIPTION:${esc(ev.description)}`);
   lines.push('END:VEVENT');
   return lines.join('\n');
 }

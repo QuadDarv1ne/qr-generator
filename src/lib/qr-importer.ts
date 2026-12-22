@@ -83,7 +83,12 @@ function parseWifi(content: string): QRDataForms['wifi'] {
 }
 
 function parseVCard(content: string): QRDataForms['vcard'] {
-  const normalized = content.replace(/\r\n/g, '\n');
+  // RFC 6350 §3.2: long lines are folded with CRLF + a single space (or just
+  // a space in compact encoders). Unfold before matching — otherwise long
+  // URLs / notes split across lines are imported truncated.
+  const normalized = content
+    .replace(/\r\n/g, '\n')
+    .replace(/\n[ \t]+/g, '');
   const find = (key: string): string => {
     const m = normalized.match(new RegExp(`(?:^|\\n)${key}(?:;TYPE=[A-Z]+)?:([^\\n]*)`, 'i'));
     if (!m) return '';
@@ -152,10 +157,18 @@ function parseMeCard(content: string): QRDataForms['vcard'] {
  * Даты в формате YYYYMMDDTHHMMSS (или с Z на конце).
  */
 function parseVEvent(content: string): QRDataForms['event'] {
-  const normalized = content.replace(/\r\n/g, '\n');
+  // Same unfolding as vCard (RFC 5545 §3.1): continuation lines start with a space
+  const normalized = content
+    .replace(/\r\n/g, '\n')
+    .replace(/\n[ \t]+/g, '');
   const find = (key: string): string => {
     const m = normalized.match(new RegExp(`(?:^|\\n)${key}:([^\\n]*)`, 'i'));
-    return m ? m[1].trim() : '';
+    if (!m) return '';
+    // Unescape TEXT values (RFC 5545 §3.3.11): \n -> newline, \, \; \\ -> literal
+    return m[1]
+      .replace(/\\n/gi, '\n')
+      .replace(/\\([\\;,])/g, '$1')
+      .trim();
   };
 
   const splitDateTime = (value: string): { date: string; time: string } => {

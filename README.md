@@ -202,7 +202,7 @@ curl "https://your-domain/api/promo?data=https://tbank.ru/sbp/test&brand=tbank&f
 
 Юнит-тесты (Bun): кодировщики, импортёр, промо-рендерер (canvas и SVG), REST API
 (`/api/qr`, `/api/promo` — вызываются напрямую, dev-сервер не нужен), шаблоны и
-горячие клавиши — всего 155 тестов:
+горячие клавиши — всего 158 тестов:
 
 ```bash
 bun test

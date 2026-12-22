@@ -68,6 +68,22 @@ export function ScannerPanel() {
     return () => stopCamera();
   }, [stopCamera]);
 
+  // Attach the MediaStream to the <video> element. The video is rendered
+  // conditionally (cameraOn), so srcObject must be assigned AFTER React
+  // commits the element — assigning it synchronously in startCamera hit a
+  // null ref and the camera preview never appeared (leaving a live stream
+  // with no UI).
+  useEffect(() => {
+    if (!cameraOn) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    video.play().catch(() => {
+      // Autoplay may be blocked until a user gesture — the stream stays attached
+    });
+  }, [cameraOn]);
+
   const decodeFromCanvas = useCallback(async (): Promise<string | null> => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
@@ -134,10 +150,8 @@ export function ScannerPanel() {
         audio: false,
       });
       streamRef.current = stream;
-      const video = videoRef.current;
-      if (!video) return;
-      video.srcObject = stream;
-      await video.play();
+      // The stream is attached to the <video> by the effect below once the
+      // element is rendered (cameraOn=true).
       setCameraOn(true);
 
       timerRef.current = setInterval(async () => {

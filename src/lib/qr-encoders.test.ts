@@ -158,6 +158,27 @@ describe('encodeQRData', () => {
     expect(out).toContain('LOCATION:Офис');
   });
 
+  test('event экранирует спецсимволы iCalendar', () => {
+    const form = {
+      ...baseForm,
+      event: {
+        title: 'Планёрка; часть 1, итоги',
+        location: 'Офис, переговорная',
+        startDate: '2026-08-20',
+        startTime: '09:00',
+        endDate: '2026-08-20',
+        endTime: '10:00',
+        description: 'Строка 1\nСтрока 2',
+      },
+    };
+    const out = encodeQRData('event', form);
+    expect(out).toContain('SUMMARY:Планёрка\\; часть 1\\, итоги');
+    expect(out).toContain('LOCATION:Офис\\, переговорная');
+    expect(out).toContain('DESCRIPTION:Строка 1\\nСтрока 2');
+    // The escaped newline must not break the VEVENT block
+    expect((out.match(/\n/g) || []).length).toBe(6); // BEGIN + 4 fields + END
+  });
+
   test('crypto формирует BIP-21', () => {
     const form = {
       ...baseForm,
